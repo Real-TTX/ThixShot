@@ -13,6 +13,7 @@ using ThixShot.Capture;
 using ThixShot.Editor;
 using ThixShot.Library;
 using ThixShot.Studio;
+using static ThixShot.Editor.EditorChrome;
 
 namespace ThixShot.Video;
 
@@ -30,18 +31,21 @@ internal sealed class VideoEditorWindow : MatWindow
     private readonly Stack<EditorState> undo = new();
     private readonly Stack<EditorState> redo = new();
     private readonly CheckBox clicksVisible;
-    private readonly Button removeClick, autoZoom;
-    private readonly TextBlock activitySummary;
+    private readonly Button removeClick, addTool, focusTool, autoZoom;
+    private readonly TextBlock activitySummary, noZoom;
     private readonly VideoCanvas preview = new();
     private readonly ZoomTimeline timeline;
     private readonly ComboBox selection = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly NumericUpDown start, duration, scale;
-    private readonly Button target, remove, play, undoButton, redoButton, save, export;
-    private readonly TextBlock timestamp = Ui.Text("", 13), state = Ui.Text("", 13, Ui.Muted);
+    private readonly Button remove, play, undoButton, redoButton, save, export;
+    private readonly object? exportLabel;
+    private readonly TextBlock timestamp = Ui.Text("", 13), state = Ui.Text("", 13, Ui.Muted), details = Ui.Text("", 13, Ui.Muted);
     private readonly CancellationTokenSource lifetime = new();
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(85) };
     private readonly Stopwatch clock = new();
-    private readonly Control properties;
+    private readonly Control zoomProperties;
+    private const string BrowseHint = "Auf die Zeitleiste klicken, um zu spulen. Zooms verschieben oder an ihren Rändern kürzen.";
+    private const string PickHint = "In der Vorschau auf das Zoomziel klicken.";
     private double position, playbackStart;
     private int selected;
     private readonly EditorClosePrompt closePrompt = new();
@@ -62,39 +66,27 @@ internal sealed class VideoEditorWindow : MatWindow
         info = video; saved = project; points = [.. project.Zooms];
         activity = [.. project.Activity]; showClicks = project.ShowClicks;
         selected = points.Count == 0 ? -1 : 0;
-        Title = $"{Path.GetFileNameWithoutExtension(path)} · Videoeditor · ThixShot";
-        Width = 1120; Height = 770; MinWidth = 800; MinHeight = 570;
+        Title = $"{Path.GetFileNameWithoutExtension(path)} · Video bearbeiten · ThixShot";
+        // The same window as the screenshot editor: tools at the left, a strip above the picture, hints below it, the actions at the bottom.
+        Width = 1110; Height = 790; MinWidth = 790; MinHeight = 560;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ClosingBehavior = WindowClosingBehavior.OwnerWindowOnly;
         UseOwnTitleBar();
-        var title = new MatTitleBar
-        {
-            AppName = "ThixShot",
-            Logo = Ui.Asset("Mark.png"),
-            BrandWidth = 160,
-            Center = Ui.Row(12, Ui.Text("Videoeditor", 17, weight: FontWeight.SemiBold),
-                CaptureName.Box(Path.GetFileNameWithoutExtension(source), RenameAsync, () => FocusManager?.ClearFocus()))
-        };
-        var commandBar = Ui.Row(6);
-        play = Ui.Button("Abspielen", "play", TogglePlayback);
+        var title = TitleBar("Video bearbeiten", Ui.Asset("Mark.png"),
+            CaptureName.Box(Path.GetFileNameWithoutExtension(source), RenameAsync, () => FocusManager?.ClearFocus()));
+
+        // Above the picture: undo at the left, playing at the right (where the screenshot editor has its zoom).
+        undoButton = Ui.Button("Zurücknehmen", "undo", () => Restore(undo, redo), "flat");
+        ToolTip.SetTip(undoButton, $"Zurücknehmen ({Shortcut("Z")})");
+        redoButton = IconAction("Wiederholen", "redo", () => Restore(redo, undo), Shortcut("Umschalt+Z"));
+        play = Ui.Button("Abspielen", "play", TogglePlayback, "flat");
         ToolTip.SetTip(play, "Stumme Bildvorschau starten oder anhalten (Leertaste)");
-        undoButton = Ui.Button("Rückgängig", "undo", () => Restore(undo, redo));
-        redoButton = Ui.Button("Wiederholen", null, () => Restore(redo, undo));
-        commandBar.Children.Add(play); commandBar.Children.Add(timestamp);
-        var undoBar = Ui.Row(5, undoButton, redoButton);
-        // The state sits next to the time, so that the footer has room for all actions in one line.
-        var transport = Ui.Columns("Auto,*,Auto", commandBar, state, undoBar);
-        var surface = new Border
-        {
-            Background = Ui.Brush("#151B25"),
-            Padding = new Thickness(8),
-            CornerRadius = new CornerRadius(8),
-            Child = preview,
-            ClipToBounds = true
-        };
-        var center = new Grid { RowDefinitions = new RowDefinitions("*,Auto,Auto"), RowSpacing = 8, Margin = new Thickness(18) };
-        center.Children.Add(surface);
-        Grid.SetRow(transport, 1); center.Children.Add(transport);
+        timestamp.Width = 124; timestamp.TextAlignment = TextAlignment.Center;
+        var playback = Ui.Row(2, IconAction("Ein Bild zurück", "chevron-left", () => Step(-1), "←"), play,
+            IconAction("Ein Bild vor", "chevron-right", () => Step(1), "→"), Divider(), timestamp);
+        playback.HorizontalAlignment = HorizontalAlignment.Right;
+        var toolbar = Strip(Ui.Columns("Auto,*", Ui.Row(2, undoButton, redoButton), playback), new Thickness(14, 8), false);
+        var canvas = new Border { Child = preview, Padding = new Thickness(18), ClipToBounds = true }.Use(Border.BackgroundProperty, "Mat.Surface2");
         timeline = new ZoomTimeline
         {
             Duration = info.DurationSeconds,
@@ -110,8 +102,14 @@ internal sealed class VideoEditorWindow : MatWindow
         AutomationProperties.SetName(timeline, "Video-, Zoom- und Klickspur");
         ToolTip.SetTip(timeline, "Bildspur zum Spulen anklicken. Zoomabschnitte verschieben, an den Enden ihre Dauer anpassen. " +
             "Unten: Punkte sind Klicks, Balken ist Tippen – einen Klick anklicken, um ihn auszuwählen.");
-        var strip = new Border { Child = timeline, ClipToBounds = true, CornerRadius = new CornerRadius(7) };
-        Grid.SetRow(strip, 2); center.Children.Add(strip);
+        var track = Strip(timeline, new Thickness(10, 8, 10, 6), true);
+        state.TextTrimming = TextTrimming.CharacterEllipsis;
+        details.Margin = new Thickness(12, 0, 0, 0);
+        var hints = Strip(Ui.Columns("*,Auto", state, details), new Thickness(18, 8), true);
+        var workspace = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto,Auto") };
+        Grid.SetRow(canvas, 1); Grid.SetRow(track, 2); Grid.SetRow(hints, 3);
+        workspace.Children.Add(toolbar); workspace.Children.Add(canvas); workspace.Children.Add(track); workspace.Children.Add(hints);
+
         start = Number("Start in Sekunden", 0, (decimal)video.DurationSeconds, .1m, "0.00");
         duration = Number("Dauer in Sekunden", .001m, (decimal)video.DurationSeconds, .1m, "0.00");
         scale = Number("Vergrößerung", 1, 16, .1m, "0.0");
@@ -119,28 +117,29 @@ internal sealed class VideoEditorWindow : MatWindow
         duration.ValueChanged += (_, _) => ApplyNumbers();
         scale.ValueChanged += (_, _) => ApplyNumbers();
         selection.SelectionChanged += (_, _) => { if (!syncing && selection.SelectedIndex >= 0) SelectZoom(selection.SelectedIndex); };
-        target = Ui.Button("Fokus im Bild setzen", "studio", () =>
-        {
-            Pause(); picking = !picking; Sync(); SetHint(picking ? "In der Vorschau auf das Zoomziel klicken." : "");
-        });
         preview.PlaceTarget = (x, y) =>
         {
             if (selected < 0) return;
             Remember(); points[selected] = points[selected] with { X = x, Y = y }; picking = false; Sync();
             SetHint("Zoomziel gesetzt.");
         };
-        remove = Ui.Button("Zoom entfernen", "trash", DeleteZoom, "danger");
-        var plus = Ui.Button("Zoom hinzufügen", "plus", AddZoom, "primary");
-        ToolTip.SetTip(plus, "An der aktuellen Abspielposition einfügen (Z)");
-        properties = Ui.Stack(10, Field("Abschnitt", selection), Field("Start (s)", start), Field("Dauer (s)", duration),
-            Field("Vergrößerung (×)", scale), target, remove);
-        autoZoom = Ui.Button("Automatisch zoomen", "studio", AutoZoomFromActivity);
+
+        // The tool panel as in the screenshot editor: the tools with their keys, then what belongs to the chosen zoom and the clicks.
+        addTool = Tool("Zoom hinzufügen", "zoom-in", "Z", AddZoom, () => false);
+        ToolTip.SetTip(addTool, "Zoom an der Abspielposition einfügen und sein Ziel im Bild wählen (Z)");
+        focusTool = Tool("Fokus setzen", "compass", "F", TogglePicking, () => picking);
+        ToolTip.SetTip(focusTool, "Ziel des gewählten Zooms in der Vorschau anklicken (F)");
+        autoZoom = Tool("Automatisch zoomen", "sparkles", "A", AutoZoomFromActivity, () => false);
         ToolTip.SetTip(autoZoom, "Ersetzt die Zooms durch automatische aus den Klicks und dem Tippen: ein Zoom je Arbeitsphase, " +
-            "beim Tippen bleibt er stehen, zu einer anderen Stelle schwenkt das Bild, nach einer Pause zoomt es heraus.");
-        var inspector = Ui.Stack(14, new TextBlock { Text = "Zoom" }.Themed("MatText.SectionTitle"),
-            Wrap("Setze Zooms an der Abspielposition und wähle ihr Ziel direkt im Bild."), plus, autoZoom, properties);
-        if (!project.RecordedWithMaster)
-            inspector.Children.Add(Wrap("Ältere Aufnahme. Bereits gerenderte Zooms gehören zum Ausgangsbild."));
+            "beim Tippen bleibt er stehen, zu einer anderen Stelle schwenkt das Bild, nach einer Pause zoomt es heraus (A).");
+        remove = Ui.Button("Zoom entfernen", "trash", DeleteZoom, "danger");
+        ToolTip.SetTip(remove, "Den gewählten Zoom entfernen (Entf)");
+        // Start and length side by side (arrow keys and the wheel still step them), so that the panel fits without scrolling.
+        start.ShowButtonSpinner = false; duration.ShowButtonSpinner = false;
+        var timing = Ui.Columns("*,*", Field("Start (s)", start), Field("Dauer (s)", duration));
+        timing.ColumnSpacing = 8;
+        zoomProperties = Ui.Stack(12, Field("Abschnitt", selection), timing, Field("Vergrößerung (×)", scale), remove);
+        noZoom = Note("Noch kein Zoom gewählt. „Zoom hinzufügen“ setzt einen an der Abspielposition, ein Klick ins Bild wählt sein Ziel.");
         clicksVisible = Ui.Check("Klicks im Video zeigen", showClicks, value =>
         {
             if (syncing || working || value == showClicks) return;
@@ -149,32 +148,27 @@ internal sealed class VideoEditorWindow : MatWindow
         ToolTip.SetTip(clicksVisible, "Ein Ring zeigt im Video, wo geklickt wurde");
         removeClick = Ui.Button("Klick entfernen", "trash", RemoveClick, "danger");
         ToolTip.SetTip(removeClick, "Den ausgewählten Klick aus dem Video nehmen (Entf)");
-        activitySummary = Wrap("");
-        inspector.Children.Add(new TextBlock { Text = "Klicks und Tippen", Margin = new Thickness(0, 8, 0, 0) }.Themed("MatText.SectionTitle"));
-        inspector.Children.Add(activitySummary);
-        inspector.Children.Add(clicksVisible);
-        inspector.Children.Add(removeClick);
-        var side = new Border { Padding = new Thickness(16), BorderThickness = new Thickness(1, 0, 0, 0), Child = new ScrollViewer { Content = inspector } }
-            .Use(Border.BackgroundProperty, "Mat.Surface").Use(Border.BorderBrushProperty, "Mat.Border");
-        var content = Ui.Columns("*,248", center, side);
-        save = Ui.Button("Projekt speichern", "save", Save, "primary");
+        activitySummary = Note("");
+        var tools = Ui.Stack(14, Ui.Text("Werkzeuge", 15, weight: FontWeight.SemiBold), Ui.Stack(3, addTool, focusTool, autoZoom), Rule(),
+            zoomProperties, noZoom, Rule(), Ui.Stack(7, FieldLabel("Klicks und Tippen"), activitySummary, clicksVisible, removeClick));
+        if (!project.RecordedWithMaster) tools.Children.Add(Note("Ältere Aufnahme. Bereits gerenderte Zooms gehören zum Ausgangsbild."));
+        var content = Ui.Columns($"{PanelWidth},*", ToolPanel(tools), workspace);
+
+        // At the bottom, as in the screenshot editor: positive to negative, deleting with a gap.
+        save = Ui.Button("Speichern", "save", Save, "primary");
+        ToolTip.SetTip(save, $"Zooms und Klicks speichern ({Shortcut("S")})");
         export = Ui.Button("MP4 exportieren", "download", async () => await ExportAsync());
-        var close = Ui.Button("Schließen", null, Close);
-        // What the details of a recording offered, now at the bottom of its editor: positive to negative, deleting with a gap.
-        var actions = new ActionBar { Spacing = 7, Separation = 24 };
+        exportLabel = export.Content;
+        var actions = new ActionBar { Separation = 24 };
         actions.Add(save).Add(export);
         if (commands is not null)
         {
             var player = Ui.Button("Im Player abspielen", "external", () => _ = PlayAsync());
             ToolTip.SetTip(player, "Das Video mit Zooms und Klicks im Standardplayer abspielen");
             actions.Add(player).Add(Ui.Button("In ThixCloud sichern", "cloud", () => _ = UploadAsync()));
+            actions.Add(Ui.Button("Löschen", "trash", () => _ = DeleteAsync(), "danger"), separated: true);
         }
-        actions.Add(close);
-        if (commands is not null) actions.Add(Ui.Button("Löschen", "trash", () => _ = DeleteAsync(), "danger"), separated: true);
-        state.TextTrimming = TextTrimming.CharacterEllipsis;
-        var footer = new Border { Child = actions, Padding = new Thickness(18, 10), BorderThickness = new Thickness(0, 1, 0, 0) }
-            .Use(Border.BackgroundProperty, "Mat.Surface").Use(Border.BorderBrushProperty, "Mat.Border");
-        state.Margin = new Thickness(16, 0, 12, 0);
+        var footer = Strip(actions, new Thickness(20, 12), true);
         var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
         layout.Children.Add(title); Grid.SetRow(content, 1); layout.Children.Add(content); Grid.SetRow(footer, 2); layout.Children.Add(footer);
         Content = layout;
@@ -212,8 +206,8 @@ internal sealed class VideoEditorWindow : MatWindow
     private bool Dirty => !points.OrderBy(p => p.StartSeconds).SequenceEqual(saved.Zooms.OrderBy(p => p.StartSeconds)) ||
         !activity.OrderBy(a => a.Seconds).SequenceEqual(saved.Activity.OrderBy(a => a.Seconds)) || showClicks != saved.ShowClicks;
     private IReadOnlyList<InputEvent> VisibleClicks => showClicks ? activity.Where(a => a.Kind == InputKind.Click).ToArray() : [];
-    private static Control Field(string label, Control input) => Ui.Stack(4, new TextBlock { Text = label }.Themed("MatText.FieldLabel"), input);
-    private static TextBlock Wrap(string text) => new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap }.Themed("MatText.Muted");
+    // A field of the tool panel, labelled like "Farbe" and "Strichstärke" in the screenshot editor.
+    private static Control Field(string label, Control input) => Ui.Stack(7, FieldLabel(label), input);
     private static NumericUpDown Number(string label, decimal min, decimal max, decimal increment, string format)
     {
         var n = new NumericUpDown
@@ -282,6 +276,19 @@ internal sealed class VideoEditorWindow : MatWindow
         if (working || selected < 0) return;
         Remember(); points.RemoveAt(selected); selected = Math.Min(selected, points.Count - 1); picking = false; Sync();
     }
+    // "Fokus setzen": the next click in the preview places the target of the chosen zoom; again (or Esc) leaves it.
+    private void TogglePicking()
+    {
+        if (working) return;
+        Pause();
+        picking = !picking && selected >= 0;
+        Sync();
+    }
+    private void Step(int frames)
+    {
+        Pause();
+        SetTime(position + frames / 30d);
+    }
     private void ApplyNumbers()
     {
         if (syncing || working || selected < 0 || start.Value == null || duration.Value == null || scale.Value == null) return;
@@ -299,7 +306,10 @@ internal sealed class VideoEditorWindow : MatWindow
         {
             selection.ItemsSource = points.Select((p, i) => $"{i + 1}   ·   {ZoomTimeline.Timecode(p.StartSeconds)}   ·   {p.Scale:0.#}×").ToArray();
             selection.SelectedIndex = selected;
-            properties.IsVisible = selected >= 0;
+            zoomProperties.IsVisible = selected >= 0;
+            noZoom.IsVisible = selected < 0;
+            focusTool.IsEnabled = selected >= 0;
+            Paint(focusTool, picking);
             if (selected >= 0)
             {
                 var point = points[selected];
@@ -311,26 +321,28 @@ internal sealed class VideoEditorWindow : MatWindow
             timeline.SelectedIndex = selected; timeline.SelectedClick = selectedClick; timeline.ShowClicks = showClicks;
             timeline.InvalidateVisual(); preview.InvalidateVisual();
             int clicks = activity.Count(a => a.Kind == InputKind.Click), typing = AutoZoom.Typing(activity).Length;
-            activitySummary.Text = activity.Count == 0
-                ? "Für diese Aufnahme wurden keine Klicks aufgezeichnet (ältere Aufnahme oder ohne Klicks)."
-                : $"{clicks} {(clicks == 1 ? "Klick" : "Klicks")} · {typing}× getippt. Ein Ring zeigt im Video, wo geklickt wurde.";
+            activitySummary.Text = activity.Count == 0 ? "Keine Klicks aufgezeichnet (ältere Aufnahme oder ohne Klicks)."
+                : $"{clicks} {(clicks == 1 ? "Klick" : "Klicks")} · {typing}× getippt";
             clicksVisible.IsChecked = showClicks; clicksVisible.IsEnabled = clicks > 0;
             removeClick.IsVisible = selectedClick >= 0;
             autoZoom.IsEnabled = activity.Count > 0;
             undoButton.IsEnabled = undo.Count > 0; redoButton.IsEnabled = redo.Count > 0; save.IsEnabled = Dirty;
-            if (!working) SetHint(Dirty ? "Ungespeicherte Änderungen" : $"{info.Width} × {info.Height}  ·  {points.Count} Zooms");
+            details.Text = $"{info.Width} × {info.Height} px  ·  {points.Count} {(points.Count == 1 ? "Zoom" : "Zooms")}";
+            if (!working) SetHint(picking ? PickHint : Dirty ? "Ungespeicherte Änderungen" : BrowseHint);
         }
         finally { syncing = false; }
     }
     private void SetHint(string text) { state.Text = text; ToolTip.SetTip(state, text); }
-    private void Pause() { timer.Stop(); clock.Reset(); play.Content = "▶  Abspielen"; }
+    private void Pause() { timer.Stop(); clock.Reset(); ShowPlaying(false); }
     private void TogglePlayback()
     {
         if (timer.IsEnabled) { Pause(); return; }
         if (working) return;
         if (position >= info.DurationSeconds - .03) SetTime(0);
-        picking = false; Sync(); playbackStart = position; clock.Restart(); timer.Start(); play.Content = "Ⅱ  Pause";
+        picking = false; Sync(); playbackStart = position; clock.Restart(); timer.Start(); ShowPlaying(true);
     }
+    private void ShowPlaying(bool playing) =>
+        play.Content = Ui.Row(8, Ui.Icon(playing ? "pause" : "play", 17), Ui.Text(playing ? "Anhalten" : "Abspielen", 13));
     private void SetTime(double seconds)
     {
         position = Math.Clamp(seconds, 0, info.DurationSeconds);
@@ -390,7 +402,7 @@ internal sealed class VideoEditorWindow : MatWindow
         try
         {
             source = MediaLibrary.Rename(source, name);
-            Title = $"{Path.GetFileNameWithoutExtension(source)} · Videoeditor · ThixShot";
+            Title = $"{Path.GetFileNameWithoutExtension(source)} · Video bearbeiten · ThixShot";
             SetHint($"Umbenannt in {Path.GetFileName(source)}");
             return true;
         }
@@ -435,7 +447,7 @@ internal sealed class VideoEditorWindow : MatWindow
 
     private void Save()
     {
-        try { saved = VideoProjects.Save(source, saved, new VideoEdit(points, activity, showClicks)); Sync(); SetHint("Videoprojekt gespeichert."); }
+        try { saved = VideoProjects.Save(source, saved, new VideoEdit(points, activity, showClicks)); Sync(); SetHint($"Gespeichert · {Path.GetFileName(source)}"); }
         catch (Exception error) { SetHint(error.Message); }
     }
     private async Task ExportAsync()
@@ -479,7 +491,7 @@ internal sealed class VideoEditorWindow : MatWindow
         catch (Exception error) { SetHint(error.Message); }
         finally
         {
-            working = false; exportCancellation = null; export.Content = "MP4 exportieren"; save.IsEnabled = Dirty;
+            working = false; exportCancellation = null; export.Content = exportLabel; save.IsEnabled = Dirty;
             content.Children[1].IsEnabled = true; File.Delete(temporary);
         }
     }
@@ -493,9 +505,12 @@ internal sealed class VideoEditorWindow : MatWindow
         else if (e.Key == Key.Z && command && e.KeyModifiers.HasFlag(KeyModifiers.Shift)) Restore(redo, undo);
         else if (e.Key == Key.Z && command) Restore(undo, redo);
         else if (e.Key == Key.S && command) Save();
+        else if (command || e.KeyModifiers.HasFlag(KeyModifiers.Alt)) return;
         else if (e.Key == Key.Z) AddZoom();
+        else if (e.Key == Key.F) TogglePicking();
+        else if (e.Key == Key.A) AutoZoomFromActivity();
         else if (e.Key == Key.Delete) { if (selectedClick >= 0) RemoveClick(); else DeleteZoom(); }
-        else if (e.Key == Key.Left || e.Key == Key.Right) { Pause(); SetTime(position + (e.Key == Key.Right ? 1 : -1) / 30d); }
+        else if (e.Key == Key.Left || e.Key == Key.Right) Step(e.Key == Key.Right ? 1 : -1);
         else if (e.Key == Key.Escape) { if (picking) { picking = false; Sync(); } else Close(); }
         else return;
         e.Handled = true;

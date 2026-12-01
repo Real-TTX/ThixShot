@@ -167,7 +167,27 @@ public sealed class LibraryEditorTests
             Assert.Equal(current, editor.ItemPath);
             // The project moved with the recording.
             Assert.Single(VideoProjects.Read(current).Zooms);
+
+            // The tool panel as in the screenshot editor; F sets the target of the chosen zoom in the picture, Esc leaves it.
+            foreach (var tool in new[] { "Zoom hinzufügen", "Fokus setzen", "Automatisch zoomen" })
+                Assert.True(StudioTests.Named(editor, tool).IsVisible);
+            var canvas = Assert.Single(editor.GetVisualDescendants().OfType<VideoCanvas>());
+            Assert.Null(canvas.Target);
+            editor.KeyPress(Key.F, RawInputModifiers.None, PhysicalKey.F, "f");
+            Assert.NotNull(canvas.Target);
             PageTests.Snapshot(editor, "videoeditor-library");
+            var appearance = StudioAppearance.Current;
+            try
+            {
+                // The timeline follows light and dark like the rest of the editor.
+                StudioAppearance.Change(MatDesktop.MatAppearance.Dark);
+                Dispatcher.UIThread.RunJobs();
+                PageTests.Snapshot(editor, "videoeditor-library-dark");
+            }
+            finally { StudioAppearance.Change(appearance); }
+            editor.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, "");
+            Assert.Null(canvas.Target);
+            Assert.True(editor.IsVisible);
 
             StudioTests.Click(editor, "In ThixCloud sichern");
             await Until(() => uploads.Count == 1);

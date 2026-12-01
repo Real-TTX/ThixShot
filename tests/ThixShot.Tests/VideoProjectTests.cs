@@ -97,7 +97,7 @@ public sealed class VideoProjectTests
             var surface = Assert.Single(editor.GetVisualDescendants().OfType<VideoCanvas>());
             Assert.NotNull(surface.Target);
             surface.PlaceTarget!(.77,.31);
-            StudioTests.Click(editor,"Projekt speichern");
+            StudioTests.Click(editor,"Speichern");
             var zoom = Assert.Single(VideoProjects.Read(path).Zooms);
             Assert.Equal(.77,zoom.X); Assert.Equal(.31,zoom.Y);
             var output = Environment.GetEnvironmentVariable("THIXSHOT_QA_DIR");

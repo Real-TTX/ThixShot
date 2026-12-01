@@ -9,6 +9,7 @@ using Avalonia.Media;
 using MatDesktop;
 using SkiaSharp;
 using ThixShot.Studio;
+using static ThixShot.Editor.EditorChrome;
 
 namespace ThixShot.Editor;
 
@@ -76,9 +77,8 @@ internal sealed partial class EditorWindow : MatWindow
         ClosingBehavior = WindowClosingBehavior.OwnerWindowOnly;
         UseOwnTitleBar();
         var logo = Ui.Asset("Mark.png");
-        var heading = Ui.Text(sample ? "Beispielbild bearbeiten" : "Screenshot bearbeiten", 15, weight: FontWeight.SemiBold);
-        var title = new MatTitleBar { AppName = "ThixShot", Logo = logo, BrandWidth = 192,
-            Center = itemPath is null ? heading : Ui.Row(12, heading, CaptureName.Box(Path.GetFileNameWithoutExtension(itemPath), RenameAsync, () => surface.Focus())) };
+        var title = TitleBar(sample ? "Beispielbild bearbeiten" : "Screenshot bearbeiten", logo,
+            itemPath is null ? null : CaptureName.Box(Path.GetFileNameWithoutExtension(itemPath), RenameAsync, () => surface.Focus()));
         undo = Ui.Button("Zurücknehmen", "undo", Undo, "flat");
         redo = IconAction("Wiederholen", "redo", Redo, Shortcut("Umschalt+Z"));
         ToolTip.SetTip(undo, $"Zurücknehmen ({Shortcut("Z")})");
@@ -97,7 +97,7 @@ internal sealed partial class EditorWindow : MatWindow
         dimensions.Margin = new Thickness(12, 0, 0, 0);
         Grid.SetRow(canvas, 1); Grid.SetRow(hints, 2);
         workspace.Children.Add(toolbar); workspace.Children.Add(canvas); workspace.Children.Add(hints);
-        var content = Ui.Columns("194,*", panel, workspace);
+        var content = Ui.Columns($"{PanelWidth},*", panel, workspace);
         var footer = Strip(itemPath is null ? Ui.Row(8, Ui.Button("In Mediathek speichern", "save", SaveLibrary, "primary"),
             Ui.Button("Kopieren", "copy", () => _ = CopyAsync()), Ui.Button("PNG exportieren", "download", () => _ = ExportAsync())) :
             ItemActions(), new Thickness(20, 12), true);
@@ -148,29 +148,12 @@ internal sealed partial class EditorWindow : MatWindow
         return savedPath;
     }
 
-    private static string Shortcut(string key) => (OperatingSystem.IsMacOS() ? "⌘+" : "Strg+") + key;
-
-    private static Border Strip(Control child, Thickness padding, bool lineAbove) =>
-        new Border { Child = child, Padding = padding, BorderThickness = new Thickness(0, lineAbove ? 1 : 0, 0, lineAbove ? 0 : 1) }
-            .Use(Border.BackgroundProperty, "Mat.Surface").Use(Border.BorderBrushProperty, "Mat.Border");
-
-    private static Border Divider() => new Border { Width = 1, Height = 18, Margin = new Thickness(6, 0) }
-        .Use(Border.BackgroundProperty, "Mat.Border");
-
     private Control CreateInspector()
     {
         var tools = Ui.Stack(3);
         foreach (var (mode, label, icon, key, _) in ToolSet)
         {
-            var name = Ui.Text(label, 13, weight: FontWeight.Medium);
-            var keyLabel = Ui.Text(key.ToString(), 11, Ui.Muted);
-            var button = new Button { HorizontalContentAlignment = HorizontalAlignment.Stretch, HorizontalAlignment = HorizontalAlignment.Stretch,
-                Padding = new Thickness(10, 5), Content = Ui.Columns("*,Auto", Ui.Row(9, EditorIcon(icon), name), keyLabel) }.Themed("MatButton.Ghost");
-            button.Click += (_, _) => Select(mode);
-            button.PointerEntered += (_, _) => PaintTool(mode);
-            button.PointerExited += (_, _) => PaintTool(mode);
-            AutomationProperties.SetName(button, label);
-            ToolTip.SetTip(button, $"{label} ({key})");
+            var button = Tool(label, icon, key.ToString(), () => Select(mode), () => surface.Tool == mode);
             buttons.Add(mode, button);
             tools.Children.Add(button);
         }
@@ -189,53 +172,24 @@ internal sealed partial class EditorWindow : MatWindow
             colorChips.Add(color, button);
             colors.Children.Add(button);
         }
-        colorProperties.Children.Add(Ui.Text("Farbe", 13, Ui.Muted));
+        colorProperties.Children.Add(FieldLabel("Farbe"));
         colorProperties.Children.Add(colors);
         surface.StrokeWidth = MathF.Round(surface.StrokeWidth);
         var width = new NumericUpDown { Value = (decimal)surface.StrokeWidth, Minimum = 1, Maximum = 64, Increment = 1,
             FormatString = "0 'px'", HorizontalAlignment = HorizontalAlignment.Stretch };
         width.ValueChanged += (_, _) => surface.StrokeWidth = (float)(width.Value ?? 1);
-        strokeProperties.Children.Add(Ui.Text("Strichstärke", 13, Ui.Muted));
+        strokeProperties.Children.Add(FieldLabel("Strichstärke"));
         strokeProperties.Children.Add(width);
         var size = new NumericUpDown { Value = (decimal)Math.Round(textSize), Minimum = 6, Maximum = 200, Increment = 2, FormatString = "0 'px'",
             HorizontalAlignment = HorizontalAlignment.Stretch };
         size.ValueChanged += (_, _) => { textSize = (float)(size.Value ?? 14); PreviewText(); };
-        textProperties.Children.Add(Ui.Text("Schriftgröße", 13, Ui.Muted)); textProperties.Children.Add(size);
+        textProperties.Children.Add(FieldLabel("Schriftgröße")); textProperties.Children.Add(size);
         textProperties.Children.Add(textInput); textProperties.Children.Add(applyText);
         AutomationProperties.SetName(textInput, "Beschriftung");
         AutomationProperties.SetName(width, "Strichstärke"); AutomationProperties.SetName(size, "Schriftgröße");
         SetColor(surface.MarkColor);
-        var rule = new Border { Height = 1 }.Use(Border.BackgroundProperty, "Mat.Border");
-        var inspector = Ui.Stack(14, Ui.Text("Werkzeuge", 15, weight: FontWeight.SemiBold), tools, rule,
-            colorProperties, strokeProperties, textProperties);
-        inspector.Margin = new Thickness(14, 18);
-        return new Border { BorderThickness = new Thickness(0, 0, 1, 0),
-            Child = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = inspector } }
-            .Use(Border.BackgroundProperty, "Mat.NavBg").Use(Border.BorderBrushProperty, "Mat.Border");
-    }
-
-    private static Control EditorIcon(string icon)
-    {
-        if (icon == "redo")
-        {
-            var control = Ui.Icon("undo", 16);
-            control.RenderTransform = new ScaleTransform(-1, 1);
-            return control;
-        }
-        if (icon is not ("pan" or "rectangle")) return Ui.Icon(icon, 16);
-        return new Avalonia.Controls.Shapes.Path { Width = 16, Height = 16, Stretch = Stretch.Uniform, StrokeThickness = 1.65,
-            StrokeLineCap = PenLineCap.Round, StrokeJoin = PenLineJoin.Round, Data = Geometry.Parse(icon == "rectangle" ? "M3 5h18v14H3z" :
-                "M8 13V6a1.5 1.5 0 0 1 3 0v5 M11 9V4a1.5 1.5 0 0 1 3 0v7 M14 9V6a1.5 1.5 0 0 1 3 0v6 M17 10a1.5 1.5 0 0 1 3 0v5q0 6-6 6h-1q-3 0-5-3l-4-6a1.5 1.5 0 0 1 2-2l2 3") }
-            .Use(Avalonia.Controls.Shapes.Path.StrokeProperty, "Mat.Text");
-    }
-
-    private static Button IconAction(string label, string icon, Action action, string? shortcut = null)
-    {
-        var button = new Button { Content = EditorIcon(icon) }.Themed("MatButton.Icon");
-        AutomationProperties.SetName(button, label);
-        ToolTip.SetTip(button, shortcut == null ? label : $"{label} ({shortcut})");
-        button.Click += (_, _) => action();
-        return button;
+        return ToolPanel(Ui.Stack(14, Ui.Text("Werkzeuge", 15, weight: FontWeight.SemiBold), tools, Rule(),
+            colorProperties, strokeProperties, textProperties));
     }
 
     private void Select(MarkTool mode)
@@ -251,12 +205,7 @@ internal sealed partial class EditorWindow : MatWindow
         RefreshView();
     }
 
-    private void PaintTool(MarkTool mode)
-    {
-        var button = buttons[mode];
-        button.Use(Button.BackgroundProperty, mode == surface.Tool ? "Mat.AccentSoft" : button.IsPointerOver ? "Mat.Surface2" : "Mat.NavBg");
-        button.Use(Button.BorderBrushProperty, mode == surface.Tool ? "Mat.Accent" : button.IsPointerOver ? "Mat.Border" : "Mat.NavBg");
-    }
+    private void PaintTool(MarkTool mode) => Paint(buttons[mode], mode == surface.Tool);
 
     private void SetColor(SKColor color)
     {

@@ -156,7 +156,7 @@ public sealed class AutoZoomTests
             StudioTests.Click(editor, "Klick entfernen");
             Assert.Single(preview.Clicks);
 
-            StudioTests.Click(editor, "Projekt speichern");
+            StudioTests.Click(editor, "Speichern");
             var saved = VideoProjects.Read(path);
             Assert.Equal(input.Length - 1, saved.Activity.Length);
             Assert.Equal(AutoZoom.Build(input, 6), saved.Zooms);

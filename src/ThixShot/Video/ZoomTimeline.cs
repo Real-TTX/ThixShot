@@ -22,12 +22,22 @@ internal sealed class ZoomTimeline : Control
     private const double MarginX = 9, FilmTop = 24, FilmHeight = 41, TrackTop = 73, TrackHeight = 24, ActivityTop = 103, ActivityHeight = 20;
     private const double DotRadius = 4.5, HitRadius = 7;
     public const double PreferredHeight = ActivityTop + ActivityHeight + 4;
-    private static readonly IBrush TextColor = new SolidColorBrush(Color.Parse("#BBC8DF"));
-    private static readonly IBrush Track = new SolidColorBrush(Color.Parse("#273348"));
-    private static readonly IBrush Selected = new SolidColorBrush(Color.Parse("#4E83EE"));
-    private static readonly IBrush Normal = new SolidColorBrush(Color.Parse("#374E75"));
-    private static readonly IBrush Typing = new SolidColorBrush(Color.Parse("#5B6F93"));
-    private static readonly IBrush Click = new SolidColorBrush(Color.Parse("#7FA6F5"));
+    // The colours of the theme, light or dark, like the rest of the editor (the strip around it is Mat.Surface).
+    private IBrush Back => Colour("Mat.Surface", "#FFFFFF");
+    private IBrush TextColor => Colour("Mat.TextMuted", "#6D6661");
+    private IBrush Track => Colour("Mat.Surface2", "#F1EEEB");
+    private IBrush Tick => Colour("Mat.Border", "#E3DFDB");
+    private IBrush Selected => Colour("Mat.Accent", "#2F6FED");
+    private IBrush Normal => Colour("Mat.AccentSoft", "#DDE7FC");
+    private IBrush NormalText => Colour("Mat.AccentText", "#2457C5");
+    private IBrush OnAccent => Colour("Mat.OnAccent", "#FFFFFF");
+    private IBrush Typing => Colour("Mat.BorderStrong", "#C9C2BB");
+    private IBrush Click => Colour("Mat.AccentText", "#2457C5");
+    private IBrush Head => Colour("Mat.Text", "#292625");
+    private IBrush Colour(string key, string fallback) =>
+        this.TryFindResource(key, ActualThemeVariant, out var value) && value is IBrush brush ? brush : new SolidColorBrush(Color.Parse(fallback));
+
+    public ZoomTimeline() => ActualThemeVariantChanged += (_, _) => InvalidateVisual();
     public IReadOnlyList<ZoomPoint> Zooms { get; set; } = [];
     public int SelectedIndex { get; set; } = -1;
 
@@ -61,8 +71,8 @@ internal sealed class ZoomTimeline : Control
     public override void Render(DrawingContext context)
     {
         if (Duration <= 0) return;
-        context.FillRectangle(new SolidColorBrush(Color.Parse("#192231")), new Rect(Bounds.Size));
-        var basePen = new Pen(Track, 1);
+        context.FillRectangle(Back, new Rect(Bounds.Size));
+        var basePen = new Pen(Tick, 1);
         for (int i = 0; i <= 4; i++)
         {
             double at = Duration * i / 4;
@@ -90,8 +100,8 @@ internal sealed class ZoomTimeline : Control
         if (SelectedIndex >= 0 && SelectedIndex < Zooms.Count) DrawZoom(context, SelectedIndex);
         DrawActivity(context);
         var head = X(Seconds);
-        context.DrawLine(new Pen(Brushes.White, 1.5), new Point(head, 19), new Point(head, ActivityTop + ActivityHeight + 2));
-        context.DrawRectangle(Brushes.White, null, new Rect(head - 3, 17, 6, 7), 2, 2);
+        context.DrawLine(new Pen(Head, 1.5), new Point(head, 19), new Point(head, ActivityTop + ActivityHeight + 2));
+        context.DrawRectangle(Head, null, new Rect(head - 3, 17, 6, 7), 2, 2);
     }
 
     private void DrawActivity(DrawingContext context)
@@ -115,7 +125,7 @@ internal sealed class ZoomTimeline : Control
         {
             if (Activity[i].Kind != InputKind.Click) continue;
             bool selected = i == SelectedClick;
-            context.DrawEllipse(selected ? Brushes.White : Click, new Pen(selected ? Selected : Track, selected ? 2.5 : 1.5),
+            context.DrawEllipse(selected ? Back : Click, new Pen(selected ? Selected : Track, selected ? 2.5 : 1.5),
                 ClickPoint(i), DotRadius + (selected ? 1 : 0), DotRadius + (selected ? 1 : 0));
         }
     }
@@ -130,11 +140,12 @@ internal sealed class ZoomTimeline : Control
         var point = Zooms[index];
         var rect = Box(point);
         using var clip = context.PushClip(new Rect(MarginX, TrackTop, TrackWidth, TrackHeight));
-        context.DrawRectangle(index == SelectedIndex ? Selected : Normal, null, rect, 4, 4);
-        if (rect.Width > 36) context.DrawText(Label($"{point.Scale:0.#}×", Brushes.White), new Point(rect.X + 8, TrackTop + 4));
-        if (rect.Width > 20 && index == SelectedIndex)
+        bool chosen = index == SelectedIndex;
+        context.DrawRectangle(chosen ? Selected : Normal, chosen ? null : new Pen(Selected, 1), rect, 4, 4);
+        if (rect.Width > 36) context.DrawText(Label($"{point.Scale:0.#}×", chosen ? OnAccent : NormalText), new Point(rect.X + 8, TrackTop + 4));
+        if (rect.Width > 20 && chosen)
         {
-            var pen = new Pen(Brushes.White, 1.5);
+            var pen = new Pen(OnAccent, 1.5);
             foreach (double x in new[] { rect.X + 3, rect.Right - 3 }) context.DrawLine(pen, new Point(x, TrackTop + 7), new Point(x, TrackTop + 17));
         }
     }

@@ -47,20 +47,38 @@ internal sealed partial class EditorWindow : MatWindow
     private readonly EditorClosePrompt closePrompt = new();
     private string? savedPath;
     private bool outputBusy;
+    // A capture of the library: the editor saves over it, renames, uploads and deletes it (null for a new screenshot or the sample).
+    private string? itemPath;
+    private readonly MediaCommands? commands;
 
-    public EditorWindow(Stream source, bool sample = false)
+    /// <summary>The capture of the library after the editor closed (renamed or not); null for a new screenshot.</summary>
+    public string? ItemPath => itemPath;
+
+    /// <summary>The person chose "Löschen" (and confirmed it): the studio deletes <see cref="ItemPath"/> once the editor is gone.</summary>
+    public bool DeleteRequested { get; private set; }
+
+    public EditorWindow(Stream source, bool sample = false) : this(source, sample, null, null) { }
+
+    /// <summary>Opens a screenshot of the library: saving replaces it, the title renames it, ThixCloud and deleting are at the bottom.</summary>
+    public EditorWindow(Stream source, string libraryPath, MediaCommands commands) : this(source, false, libraryPath, commands) { }
+
+    private EditorWindow(Stream source, bool sample, string? libraryPath, MediaCommands? commands)
     {
+        itemPath = libraryPath;
+        this.commands = commands;
         document = new ImageDocument(source);
         surface = new ImageSurface(document);
         textSize = Math.Clamp(document.Original.Height / 30f, 14, 48);
-        Title = sample ? "Beispielbild bearbeiten · ThixShot" : "Screenshot bearbeiten · ThixShot";
+        Title = itemPath is not null ? $"{Path.GetFileNameWithoutExtension(itemPath)} · Screenshot bearbeiten · ThixShot" :
+            sample ? "Beispielbild bearbeiten · ThixShot" : "Screenshot bearbeiten · ThixShot";
         Width = 1110; Height = 740; MinWidth = 790; MinHeight = 530;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ClosingBehavior = WindowClosingBehavior.OwnerWindowOnly;
         UseOwnTitleBar();
         var logo = Ui.Asset("Mark.png");
+        var heading = Ui.Text(sample ? "Beispielbild bearbeiten" : "Screenshot bearbeiten", 15, weight: FontWeight.SemiBold);
         var title = new MatTitleBar { AppName = "ThixShot", Logo = logo, BrandWidth = 192,
-            Center = Ui.Text(sample ? "Beispielbild bearbeiten" : "Screenshot bearbeiten", 15, weight: FontWeight.SemiBold) };
+            Center = itemPath is null ? heading : Ui.Row(12, heading, CaptureName.Box(Path.GetFileNameWithoutExtension(itemPath), RenameAsync, () => surface.Focus())) };
         undo = Ui.Button("Zurücknehmen", "undo", Undo, "flat");
         redo = IconAction("Wiederholen", "redo", Redo, Shortcut("Umschalt+Z"));
         ToolTip.SetTip(undo, $"Zurücknehmen ({Shortcut("Z")})");
@@ -80,9 +98,9 @@ internal sealed partial class EditorWindow : MatWindow
         Grid.SetRow(canvas, 1); Grid.SetRow(hints, 2);
         workspace.Children.Add(toolbar); workspace.Children.Add(canvas); workspace.Children.Add(hints);
         var content = Ui.Columns("194,*", panel, workspace);
-        var footer = Strip(Ui.Row(8, Ui.Button("In Mediathek speichern", "save", SaveLibrary, "primary"),
-            Ui.Button("Kopieren", "copy", () => _ = CopyAsync()), Ui.Button("PNG exportieren", "download", () => _ = ExportAsync())),
-            new Thickness(20, 12), true);
+        var footer = Strip(itemPath is null ? Ui.Row(8, Ui.Button("In Mediathek speichern", "save", SaveLibrary, "primary"),
+            Ui.Button("Kopieren", "copy", () => _ = CopyAsync()), Ui.Button("PNG exportieren", "download", () => _ = ExportAsync())) :
+            ItemActions(), new Thickness(20, 12), true);
         var root = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
         Grid.SetRow(content, 1); Grid.SetRow(footer, 2);
         root.Children.Add(title); root.Children.Add(content); root.Children.Add(footer);
@@ -111,8 +129,8 @@ internal sealed partial class EditorWindow : MatWindow
             if (outputBusy) { args.Cancel = true; return; }
             if (!HasChanges) return;
             args.Cancel = true;
-            closePrompt.Request(this, "Der Screenshot enthält ungespeicherte Bearbeitungen.", SaveLibrary,
-                () => { canClose = true; Close(); });
+            closePrompt.Request(this, "Der Screenshot enthält ungespeicherte Bearbeitungen.",
+                itemPath is null ? SaveLibrary : () => SaveItem(close: true), () => { canClose = true; Close(); });
         };
         Closed += (_, _) => { surface.Dispose(); document.Dispose(); logo.Dispose(); };
         Select(MarkTool.Highlight);
@@ -304,7 +322,12 @@ internal sealed partial class EditorWindow : MatWindow
         else if (e.Source is TextBox && !(shortcut && e.Key == Key.S)) return;
         else if (shortcut && e.Key == Key.Z) { if (e.KeyModifiers.HasFlag(KeyModifiers.Shift)) Redo(); else Undo(); }
         else if (shortcut && e.Key == Key.Y) Redo();
-        else if (shortcut && e.Key == Key.S) { if (e.KeyModifiers.HasFlag(KeyModifiers.Shift)) _ = ExportAsync(); else SaveLibrary(); }
+        else if (shortcut && e.Key == Key.S)
+        {
+            if (e.KeyModifiers.HasFlag(KeyModifiers.Shift)) _ = ExportAsync();
+            else if (itemPath is null) SaveLibrary();
+            else SaveItem();
+        }
         else if (shortcut && e.Key == Key.C) _ = CopyAsync();
         else if (e.Key == Key.D0) surface.Fit();
         else if (e.Key == Key.D1) surface.ZoomTo(100);

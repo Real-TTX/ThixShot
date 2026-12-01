@@ -55,8 +55,10 @@ public sealed class PageTests
             var list = Assert.Single(studio.GetVisualDescendants().OfType<ListBox>(),
                 control => AutomationProperties.GetName(control) == "Aufnahmen");
             Assert.Single(list.Items);
-            var facts = Assert.Single(studio.GetVisualDescendants().OfType<MatFacts>());
-            Assert.Equal("PNG", facts.ValueOf("Format"));
+            Assert.Equal("Screenshot (PNG)", Fact(studio, "Typ"));
+            Assert.StartsWith($"{first.PixelSize.Width} × {first.PixelSize.Height} px", Fact(studio, "Größe"));
+            foreach (var action in new[] { "Im Bildeditor bearbeiten", "Kopieren", "Als PNG exportieren", "In ThixCloud sichern", "Löschen" })
+                Assert.True(StudioTests.Named(studio, action).IsVisible);
             Snapshot(studio, "library");
             var formats = Assert.Single(studio.GetVisualDescendants().OfType<ComboBox>(),
                 control => AutomationProperties.GetName(control) == "Format");
@@ -69,7 +71,10 @@ public sealed class PageTests
         finally { studio.Close(); if (saved is not null) MediaLibrary.Delete(saved); }
     }
 
-    private static void Snapshot(Window window, string name)
+    internal static string? Fact(Window window, string label) => Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(),
+        text => AutomationProperties.GetName(text) == label).Text;
+
+    internal static void Snapshot(Window window, string name)
     {
         var folder = Environment.GetEnvironmentVariable("THIXSHOT_QA_DIR");
         if (string.IsNullOrEmpty(folder)) return;

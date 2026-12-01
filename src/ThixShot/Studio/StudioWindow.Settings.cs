@@ -42,7 +42,7 @@ internal sealed partial class StudioWindow
         return state;
     }
 
-    private async Task ConnectCloudAsync(string? initialAddress = null)
+    private async Task ConnectCloudAsync(string? initialAddress = null, Window? owner = null)
     {
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         var address = new TextBox { Text = initialAddress, Watermark = "https://cloud.example.com" };
@@ -78,11 +78,11 @@ internal sealed partial class StudioWindow
         start.Click += async (_, _) => await BeginPairing();
         if (!string.IsNullOrWhiteSpace(initialAddress)) dialog.Opened += async (_, _) => await BeginPairing();
         dialog.Closed += (_, _) => cancel.Cancel();
-        await dialog.ShowDialog(this);
+        await dialog.ShowDialog(owner ?? this);
         if (connecting != null) { try { await connecting; } catch { /* Already reported in the dialog. */ } }
     }
 
-    private async Task UploadAsync(string path)
+    private async Task UploadAsync(string path, Window? owner = null)
     {
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         var bar = new ProgressBar { Maximum = 1, Height = 8, IsIndeterminate = true };
@@ -91,7 +91,7 @@ internal sealed partial class StudioWindow
         var dialog = Dialog("ThixCloud · Upload", body);
         body.Children.Add(Ui.Button("Abbrechen", null, dialog.Close));
         dialog.Closed += (_, _) => cancel.Cancel();
-        var open = dialog.ShowDialog(this);
+        var open = dialog.ShowDialog(owner ?? this);
         try
         {
             var progress = new Progress<double>(value => { bar.IsIndeterminate = false; bar.Value = value; });

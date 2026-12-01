@@ -46,6 +46,19 @@ internal static class ImageOutput
         finally { File.Delete(temporary); }
     }
 
+    /// <summary>Writes the edited screenshot over the capture of the library it was opened from.</summary>
+    public static void SaveOver(ImageDocument document, string path)
+    {
+        var temporary = MediaLibrary.TemporaryFile(".png");
+        try
+        {
+            using var encoded = ImageEditor.Render(document);
+            using (var stream = File.Create(temporary)) encoded.SaveTo(stream);
+            MediaLibrary.ReplaceImage(path, temporary);
+        }
+        finally { File.Delete(temporary); }
+    }
+
     public static async Task ExportAsync(SKData encoded, IStorageFile destination)
     {
         if (destination.TryGetLocalPath() is { } path)

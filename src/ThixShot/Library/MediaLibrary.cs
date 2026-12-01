@@ -4,7 +4,8 @@ namespace ThixShot.Library;
 
 internal sealed record MediaItem(string Path, string Title, bool IsVideo, DateTime Created, long Bytes)
 {
-    public string Details => $"{(IsVideo ? "MP4" : "PNG")}  ·  {Created:g}  ·  {(Bytes >= 1048576 ? $"{Bytes / 1048576d:0.#} MB" : $"{Math.Max(1, Bytes / 1024)} KB")}";
+    public string Details => $"{(IsVideo ? "MP4" : "PNG")}  ·  {Created:g}  ·  {Size}";
+    public string Size => Bytes >= 1048576 ? $"{Bytes / 1048576d:0.#} MB" : $"{Math.Max(1, Bytes / 1024)} KB";
 }
 
 internal static class MediaLibrary
@@ -52,13 +53,33 @@ internal static class MediaLibrary
         return full;
     }
 
-    public static void Rename(string path, string title)
+    /// <summary>Renames a capture (a video together with its project) and returns its new path.</summary>
+    public static string Rename(string path, string title)
     {
         var source = RequireItem(path);
         var target = Resolve(title.Trim(), Path.GetExtension(source));
-        if (source == target) return;
+        if (source == target) return source;
+        if (File.Exists(target) && !string.Equals(source, target, StringComparison.OrdinalIgnoreCase))
+            throw new IOException("In der Mediathek gibt es bereits eine Aufnahme mit diesem Namen.");
         if (IsVideo(source)) VideoProjects.Rename(source,target);
         else File.Move(source,target);
+        return target;
+    }
+
+    /// <summary>
+    /// Puts an edited screenshot in the place of the capture it was opened from. The capture keeps its name and its date of creation,
+    /// so it stays where it was in the library.
+    /// </summary>
+    public static void ReplaceImage(string path, string temporaryPath)
+    {
+        var target = RequireItem(path);
+        if (IsVideo(target)) throw new InvalidOperationException("Videos ändern sich nur über ihr Projekt.");
+        if (!Path.GetExtension(temporaryPath).Equals(".png", StringComparison.OrdinalIgnoreCase) || !File.Exists(temporaryPath)
+            || new FileInfo(temporaryPath).Length == 0)
+            throw new IOException("Das bearbeitete Bild ist leer oder fehlt.");
+        var created = File.GetCreationTimeUtc(target);
+        File.Move(temporaryPath, target, overwrite: true);
+        File.SetCreationTimeUtc(target, created);
     }
 
     public static void Delete(string path)

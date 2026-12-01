@@ -1,6 +1,8 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -12,7 +14,8 @@ namespace ThixShot.Studio;
 
 internal static class Ui
 {
-    public static readonly IBrush Ink = Brush("#292625"), Muted = Brush("#6D6661"), Line = Brush("#E3DFDB"), Accent = Brush("#BA493D");
+    public static readonly IBrush Ink = Brush("#292625"), Muted = Brush("#6D6661"), Line = Brush("#E3DFDB"), Accent = Brush("#BA493D"),
+        Danger = Brush("#B3261E");
     public static IBrush Brush(string hex) => new SolidColorBrush(Color.Parse(hex));
     public static TextBlock Text(string text, double size = 14, IBrush? color = null, FontWeight? weight = null)
     {
@@ -23,7 +26,8 @@ internal static class Ui
         return label;
     }
     private static string? ColorToken(IBrush? color) => color == null || color == Ink ? "Mat.Text" :
-        color == Muted ? "Mat.TextMuted" : color == Accent ? "Mat.AccentText" : color == Line ? "Mat.Border" : null;
+        color == Muted ? "Mat.TextMuted" : color == Accent ? "Mat.AccentText" : color == Line ? "Mat.Border" :
+        color == Danger ? "Mat.DangerText" : null;
     public static StackPanel Stack(double spacing = 8, params Control[] children)
     {
         var stack = new StackPanel { Spacing = spacing };
@@ -62,12 +66,51 @@ internal static class Ui
     }
     public static Button Button(string label, string? icon, Action action, string? style = null)
     {
-        var color = style == "primary" ? Brushes.White : null;
+        var color = ContentColor(style);
         var result = new Button { Content = icon is null ? label : Row(8, Icon(icon, 17, color), Text(label, 13, color)) };
         if (style == "primary") result.Themed("MatButton.Primary");
         if (style == "flat") result.Themed("MatButton.Ghost");
+        if (style == "danger") result.Themed("MatButton.Danger");
         result.Click += (_, _) => action();
         return result;
+    }
+
+    // Icon and label follow the look of the button: white on the accent, the danger colour on a delete button.
+    private static IBrush? ContentColor(string? style) => style switch { "primary" => Brushes.White, "danger" => Danger, _ => null };
+
+    /// <summary>A button with only an icon, as in ThixClip's detail pane: the label is its tooltip and its accessible name.</summary>
+    public static Button IconButton(string label, string icon, Action action, string? style = null)
+    {
+        var result = new Button { Content = Icon(icon, 17, ContentColor(style)), Padding = new Thickness(10, 0),
+            MinWidth = 38, HorizontalContentAlignment = HorizontalAlignment.Center };
+        if (style == "primary") result.Themed("MatButton.Primary");
+        if (style == "danger") result.Themed("MatButton.Danger");
+        AutomationProperties.SetName(result, label);
+        ToolTip.SetTip(result, label);
+        result.Click += (_, _) => action();
+        return result;
+    }
+
+    /// <summary>A small dialog in the MatDesktop frame; Esc closes it.</summary>
+    public static Window Dialog(string title, Control content, double width = 530)
+    {
+        var dialog = new MatWindow { Title = title, Content = new Border { Padding = new Thickness(24, 22), Child = content },
+            ShowInTaskbar = false, Width = width, CanResize = false, SizeToContent = SizeToContent.Height,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner }.Use(Window.BackgroundProperty, "Mat.Surface");
+        dialog.KeyDown += (_, args) => { if (args.Key == Key.Escape) { args.Handled = true; dialog.Close(); } };
+        return dialog;
+    }
+
+    /// <summary>Asks before a capture is deleted for good; the dialog belongs to <paramref name="owner"/> (the studio or an editor).</summary>
+    public static async Task<bool> ConfirmDeleteAsync(Window owner, string name)
+    {
+        var content = Stack(14, new TextBlock { Text = "Aufnahme endgültig löschen?" }.Themed("MatText.SectionTitle"),
+            new TextBlock { Text = name, TextWrapping = TextWrapping.Wrap }.Themed("MatText.Muted"));
+        var confirm = Dialog("Löschen bestätigen", content);
+        var keep = Button("Behalten", null, () => confirm.Close(false));
+        content.Children.Add(Row(18, keep, Button("Löschen", "trash", () => confirm.Close(true), "danger")));
+        confirm.Opened += (_, _) => keep.Focus();
+        return await confirm.ShowDialog<bool>(owner);
     }
     public static CheckBox Check(string label, bool value, Action<bool> changed)
     {

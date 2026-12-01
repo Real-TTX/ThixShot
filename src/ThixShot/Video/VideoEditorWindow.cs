@@ -18,7 +18,9 @@ namespace ThixShot.Video;
 
 internal sealed class VideoEditorWindow : MatWindow
 {
-    private readonly string source;
+    private string source;
+    private readonly MediaCommands? commands;
+    private bool filmstrip;
     private readonly VideoInfo info;
     private VideoProject saved;
     private readonly List<ZoomPoint> points;
@@ -47,9 +49,16 @@ internal sealed class VideoEditorWindow : MatWindow
     private double? requested;
     private CancellationTokenSource? exportCancellation;
 
-    public VideoEditorWindow(string path, VideoInfo video, VideoProject project)
+    /// <summary>The recording after the editor closed (renamed or not).</summary>
+    public string ItemPath => source;
+
+    /// <summary>The person chose "Löschen" (and confirmed it): the studio deletes <see cref="ItemPath"/> once the editor is gone.</summary>
+    public bool DeleteRequested { get; private set; }
+
+    public VideoEditorWindow(string path, VideoInfo video, VideoProject project, MediaCommands? commands = null)
     {
         source = MediaLibrary.RequireItem(path);
+        this.commands = commands;
         info = video; saved = project; points = [.. project.Zooms];
         activity = [.. project.Activity]; showClicks = project.ShowClicks;
         selected = points.Count == 0 ? -1 : 0;
@@ -63,7 +72,8 @@ internal sealed class VideoEditorWindow : MatWindow
             AppName = "ThixShot",
             Logo = Ui.Asset("Mark.png"),
             BrandWidth = 160,
-            Center = Ui.Stack(0, Ui.Text("Videoeditor", 17, weight: FontWeight.SemiBold), Ui.Text(Path.GetFileName(source), 12, Ui.Muted))
+            Center = Ui.Row(12, Ui.Text("Videoeditor", 17, weight: FontWeight.SemiBold),
+                CaptureName.Box(Path.GetFileNameWithoutExtension(source), RenameAsync, () => FocusManager?.ClearFocus()))
         };
         var commandBar = Ui.Row(6);
         play = Ui.Button("Abspielen", "play", TogglePlayback);
@@ -72,7 +82,8 @@ internal sealed class VideoEditorWindow : MatWindow
         redoButton = Ui.Button("Wiederholen", null, () => Restore(redo, undo));
         commandBar.Children.Add(play); commandBar.Children.Add(timestamp);
         var undoBar = Ui.Row(5, undoButton, redoButton);
-        var transport = Ui.Columns("*,Auto", commandBar, undoBar);
+        // The state sits next to the time, so that the footer has room for all actions in one line.
+        var transport = Ui.Columns("Auto,*,Auto", commandBar, state, undoBar);
         var surface = new Border
         {
             Background = Ui.Brush("#151B25"),
@@ -118,7 +129,7 @@ internal sealed class VideoEditorWindow : MatWindow
             Remember(); points[selected] = points[selected] with { X = x, Y = y }; picking = false; Sync();
             SetHint("Zoomziel gesetzt.");
         };
-        remove = Ui.Button("Zoom entfernen", "trash", DeleteZoom).Themed("MatButton.Danger");
+        remove = Ui.Button("Zoom entfernen", "trash", DeleteZoom, "danger");
         var plus = Ui.Button("Zoom hinzufügen", "plus", AddZoom, "primary");
         ToolTip.SetTip(plus, "An der aktuellen Abspielposition einfügen (Z)");
         properties = Ui.Stack(10, Field("Abschnitt", selection), Field("Start (s)", start), Field("Dauer (s)", duration),
@@ -136,7 +147,7 @@ internal sealed class VideoEditorWindow : MatWindow
             Remember(); showClicks = value; Sync();
         });
         ToolTip.SetTip(clicksVisible, "Ein Ring zeigt im Video, wo geklickt wurde");
-        removeClick = Ui.Button("Klick entfernen", "trash", RemoveClick).Themed("MatButton.Danger");
+        removeClick = Ui.Button("Klick entfernen", "trash", RemoveClick, "danger");
         ToolTip.SetTip(removeClick, "Den ausgewählten Klick aus dem Video nehmen (Entf)");
         activitySummary = Wrap("");
         inspector.Children.Add(new TextBlock { Text = "Klicks und Tippen", Margin = new Thickness(0, 8, 0, 0) }.Themed("MatText.SectionTitle"));
@@ -149,11 +160,21 @@ internal sealed class VideoEditorWindow : MatWindow
         save = Ui.Button("Projekt speichern", "save", Save, "primary");
         export = Ui.Button("MP4 exportieren", "download", async () => await ExportAsync());
         var close = Ui.Button("Schließen", null, Close);
-        var actions = Ui.Row(7, save, export, close);
+        // What the details of a recording offered, now at the bottom of its editor: positive to negative, deleting with a gap.
+        var actions = new ActionBar { Spacing = 7, Separation = 24 };
+        actions.Add(save).Add(export);
+        if (commands is not null)
+        {
+            var player = Ui.Button("Im Player abspielen", "external", () => _ = PlayAsync());
+            ToolTip.SetTip(player, "Das Video mit Zooms und Klicks im Standardplayer abspielen");
+            actions.Add(player).Add(Ui.Button("In ThixCloud sichern", "cloud", () => _ = UploadAsync()));
+        }
+        actions.Add(close);
+        if (commands is not null) actions.Add(Ui.Button("Löschen", "trash", () => _ = DeleteAsync(), "danger"), separated: true);
         state.TextTrimming = TextTrimming.CharacterEllipsis;
-        var footer = new Border { Child = Ui.Columns("Auto,*", actions, state), Padding = new Thickness(18, 10), BorderThickness = new Thickness(0, 1, 0, 0) }
+        var footer = new Border { Child = actions, Padding = new Thickness(18, 10), BorderThickness = new Thickness(0, 1, 0, 0) }
             .Use(Border.BackgroundProperty, "Mat.Surface").Use(Border.BorderBrushProperty, "Mat.Border");
-        state.Margin = new Thickness(12, 0, 0, 0);
+        state.Margin = new Thickness(16, 0, 12, 0);
         var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
         layout.Children.Add(title); Grid.SetRow(content, 1); layout.Children.Add(content); Grid.SetRow(footer, 2); layout.Children.Add(footer);
         Content = layout;
@@ -345,6 +366,7 @@ internal sealed class VideoEditorWindow : MatWindow
     private async Task LoadFilmstripAsync()
     {
         var ct = lifetime.Token;
+        filmstrip = true;
         try
         {
             for (int i = 0; i < timeline.Frames.Length; i++)
@@ -356,7 +378,61 @@ internal sealed class VideoEditorWindow : MatWindow
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
         catch (Exception error) { SetHint(error.Message); }
+        finally { filmstrip = false; }
     }
+
+    private async Task<bool> RenameAsync(string name)
+    {
+        if (working) { SetHint("Während des Exports lässt sich die Aufnahme nicht umbenennen."); return false; }
+        Pause();
+        // The decoder reads the file frame by frame; it lets go of it between two frames.
+        for (int wait = 0; wait < 150 && (decoding || filmstrip); wait++) await Task.Delay(20);
+        try
+        {
+            source = MediaLibrary.Rename(source, name);
+            Title = $"{Path.GetFileNameWithoutExtension(source)} · Videoeditor · ThixShot";
+            SetHint($"Umbenannt in {Path.GetFileName(source)}");
+            return true;
+        }
+        catch (Exception error) { SetHint(error.Message); return false; }
+    }
+
+    // The player and ThixCloud get the saved version: unsaved changes are saved first.
+    private bool SaveFirst()
+    {
+        if (Dirty) Save();
+        return !Dirty;
+    }
+
+    private async Task PlayAsync()
+    {
+        if (working || commands is null || !SaveFirst()) return;
+        Pause(); working = true;
+        try { await commands.Play(this, source); }
+        catch (OperationCanceledException) { SetHint("Wiedergabe abgebrochen."); }
+        catch (Exception error) { SetHint(error.GetBaseException().Message); }
+        finally { working = false; }
+    }
+
+    private async Task UploadAsync()
+    {
+        if (working || commands is null || !SaveFirst()) return;
+        Pause(); working = true;
+        try { if (await commands.Upload(this, source)) SetHint("In ThixDrive im Ordner ThixShot gesichert."); }
+        catch (OperationCanceledException) { SetHint("Upload abgebrochen."); }
+        catch (Exception error) { SetHint(error.GetBaseException().Message); }
+        finally { working = false; }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (working || commands is null) return;
+        Pause();
+        if (!await Ui.ConfirmDeleteAsync(this, Path.GetFileNameWithoutExtension(source))) return;
+        DeleteRequested = true;
+        CloseAfterConfirmation();
+    }
+
     private void Save()
     {
         try { saved = VideoProjects.Save(source, saved, new VideoEdit(points, activity, showClicks)); Sync(); SetHint("Videoprojekt gespeichert."); }

@@ -97,13 +97,28 @@ public sealed class StudioTests
     internal static void Click(Window window, string label)
     {
         window.UpdateLayout();
-        var button = ButtonWithLabel(window, label);
-        button.BringIntoView(); // a button further down in a scrolled side panel
+        ClickOn(window, ButtonWithLabel(window, label));
+    }
+
+    /// <summary>A control by its accessible name: the icon buttons of the detail pane have no text.</summary>
+    internal static Control Named(Window window, string name)
+    {
         window.UpdateLayout();
-        var point = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
+        return Assert.Single(window.GetVisualDescendants().OfType<Control>(),
+            control => Avalonia.Automation.AutomationProperties.GetName(control) == name && control.IsEffectivelyVisible);
+    }
+
+    internal static void ClickOn(Window window, Control control, int clicks = 1)
+    {
+        control.BringIntoView(); // a button further down in a scrolled side panel
+        window.UpdateLayout();
+        var point = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;
         window.MouseMove(point);
-        window.MouseDown(point, MouseButton.Left);
-        window.MouseUp(point, MouseButton.Left);
+        for (int i = 0; i < clicks; i++)
+        {
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
+        }
         Dispatcher.UIThread.RunJobs();
         window.UpdateLayout();
     }

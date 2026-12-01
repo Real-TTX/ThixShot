@@ -59,7 +59,9 @@ internal sealed partial class StudioWindow
         var info = await VideoEditService.InspectAsync(path, lifetime.Token);
         if (!double.IsFinite(info.DurationSeconds) || info.DurationSeconds <= 0 || info.Width <= 0 || info.Height <= 0)
             throw new InvalidDataException("Die Aufnahme enthält keine lesbare Videospur.");
-        await new VideoEditorWindow(path, info, project).ShowDialog(this);
+        var editor = new VideoEditorWindow(path, info, project, EditorCommands());
+        await editor.ShowDialog(this);
+        await FinishEditorAsync(item.Path, editor.ItemPath, editor.DeleteRequested);
     }
 
     private async Task PlayVideoAsync(MediaItem item)
@@ -70,7 +72,7 @@ internal sealed partial class StudioWindow
         ShowMessage("");
     }
 
-    private async Task<string> PreparePlaybackAsync(string path)
+    private async Task<string> PreparePlaybackAsync(string path, Window? owner = null)
     {
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         var progressBar = new ProgressBar { Minimum = 0, Maximum = 1, IsIndeterminate = true, Height = 8 }.Themed("MatProgress");
@@ -80,7 +82,7 @@ internal sealed partial class StudioWindow
         var work = VideoProjects.PlaybackPathAsync(path, new Progress<double>(value =>
         { progressBar.IsIndeterminate = false; progressBar.Value = value; }), cancel.Token);
         if (work.IsCompleted) return await work;
-        var open = dialog.ShowDialog(this);
+        var open = dialog.ShowDialog(owner ?? this);
         dialog.Closed += (_, _) => cancel.Cancel();
         try { return await work; }
         finally { if (dialog.IsVisible) dialog.Close(); await open; }

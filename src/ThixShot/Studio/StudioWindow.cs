@@ -32,6 +32,8 @@ internal sealed partial class StudioWindow : MatWindow
     private string search = "";
     private int kind, sort;
     private string? selectedPath, pendingVersion;
+    // The capture chosen under "Letzte Aufnahmen": the studio shows it at the right instead of its capture settings.
+    private string? studioSelection;
 
     public StudioWindow()
     {
@@ -128,6 +130,7 @@ internal sealed partial class StudioWindow : MatWindow
     }
     private void RefreshPage()
     {
+        pageGeneration++;
         ClearImages();
         foreach (var item in sidebar.Items) item.IsCurrent = item.Label == current;
         if (sidebar.Settings != null) sidebar.Settings.IsCurrent = current == destinations[3];
@@ -145,7 +148,9 @@ internal sealed partial class StudioWindow : MatWindow
                 "Einstellungen" => SettingsPage(),
                 _ => AboutPage()
             };
-            page.Content = current == destinations[0] ? content : new ScrollViewer { Content = new Border { Padding = new Thickness(24, 22), Child = content } };
+            // Studio and library lay out their own columns (a list that scrolls, a pane at the right); the other pages scroll as a whole.
+            page.Content = current == destinations[0] || current == destinations[1] ? content
+                : new ScrollViewer { Content = new Border { Padding = new Thickness(24, 22), Child = content } };
         }
         catch (Exception error) { ShowMessage(error.Message); }
     }
@@ -181,7 +186,7 @@ internal sealed partial class StudioWindow : MatWindow
         var modes = Ui.Row(6);
         foreach (var (name, icon, setting) in new[] { ("Screenshot","camera",false), ("Video","video",true) })
         {
-            var button = Ui.Button(name, icon, () => { video = setting; RefreshPage(); });
+            var button = Ui.Button(name, icon, () => { video = setting; studioSelection = null; RefreshPage(); });
             if (video == setting) button.Use(Button.BackgroundProperty,"Mat.AccentSoft").Use(Button.BorderBrushProperty,"Mat.Accent");
             modes.Children.Add(button);
         }
@@ -192,8 +197,10 @@ internal sealed partial class StudioWindow : MatWindow
         var count = Ui.Text($"{items.Count} {(items.Count == 1 ? "Aufnahme" : "Aufnahmen")}", 13, Ui.Muted);
         var section = Ui.Columns("*,Auto", Ui.Text("Letzte Aufnahmen",14,weight:FontWeight.SemiBold), count);
         Grid.SetRow(section,1); main.Children.Add(section);
-        Control recent = items.Count == 0 ? EmptyLibrary(false) :
-            new ScrollViewer { Content = Ui.Stack(7,items.Take(8).Select(ItemRow).ToArray()) };
+        var latest = items.Take(8).ToList();
+        if (studioSelection is not null && !latest.Any(item => item.Path == studioSelection)) studioSelection = null;
+        var recentList = MediaList(latest, latest);
+        Control recent = items.Count == 0 ? EmptyLibrary(false) : recentList;
         Grid.SetRow(recent,2); main.Children.Add(recent);
         var library = Ui.Button("Mediathek öffnen","library",() => Navigate(destinations[1]));
         library.HorizontalAlignment = HorizontalAlignment.Left;
@@ -226,9 +233,22 @@ internal sealed partial class StudioWindow : MatWindow
         var capture = Ui.Button(video ? "Aufnahme starten" : "Screenshot erstellen", video ? "record" : "camera", () => Run(CaptureAsync), "primary");
         if (selectRegion) ToolTip.SetTip(capture, "ThixShot ausblenden und den Bereich direkt auf dem Bildschirm aufziehen.");
         capture.HorizontalAlignment = HorizontalAlignment.Left; controls.Children.Add(capture);
-        var inspector = new Border { BorderThickness = new Thickness(1,0,0,0),
-            Child = new ScrollViewer { Content = new Border { Padding = new Thickness(20,22), Child = controls } } }
+        var settings = new ScrollViewer { Content = new Border { Padding = new Thickness(20,22), Child = controls } };
+        var inspector = new Border { BorderThickness = new Thickness(1,0,0,0), Child = settings }
             .Use(Border.BackgroundProperty,"Mat.Surface").Use(Border.BorderBrushProperty,"Mat.Border");
+        // A click on a recent capture shows it at the right (preview and actions, as in the library); the cross brings the settings back.
+        void ShowRecent()
+        {
+            if (recentList.SelectedItem is ListBoxItem { Tag: MediaItem item })
+            {
+                studioSelection = item.Path;
+                inspector.Child = MediaPane(item, latest, () => recentList.SelectedItem = null);
+            }
+            else { studioSelection = null; inspector.Child = settings; }
+        }
+        recentList.SelectedItem = recentList.Items.OfType<ListBoxItem>().FirstOrDefault(row => ((MediaItem)row.Tag!).Path == studioSelection);
+        recentList.SelectionChanged += (_, _) => ShowRecent();
+        ShowRecent();
         var split = Ui.Columns("*,310",main,inspector);
         void Adapt(double width)
         {
@@ -237,7 +257,7 @@ internal sealed partial class StudioWindow : MatWindow
             modes.IsVisible = width >= 740;
             if (width < 740 && !controls.Children.Any(c => c.Name == "NarrowMode"))
             {
-                var mode = Ui.Choices(["Screenshot","Video"],video ? 1 : 0,i => { video = i == 1; RefreshPage(); });
+                var mode = Ui.Choices(["Screenshot","Video"],video ? 1 : 0,i => { video = i == 1; studioSelection = null; RefreshPage(); });
                 mode.Name = "NarrowMode"; controls.Children.Insert(0,mode);
             }
             if (controls.Children.FirstOrDefault(c => c.Name == "NarrowMode") is { } narrow) narrow.IsVisible = width < 740;

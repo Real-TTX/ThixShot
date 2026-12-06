@@ -127,6 +127,12 @@ jobs:
       CHANNEL: ${{ needs.version.outputs.channel }}
       VERSION: ${{ needs.version.outputs.version }}
     steps:
+      # installer.json: the install options (SETUP-08) go into the manifest as "installer" (ThixLauncher, ThixInstall)
+      - uses: actions/checkout@v4
+        with:
+          path: source
+          sparse-checkout: src/ThixShot/installer.json
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v4
         with:
           pattern: ThixShot-*
@@ -141,8 +147,8 @@ jobs:
           sha() { sha256sum "$1" | cut -d' ' -f1; }
           jq -n --arg version "$VERSION" --arg channel "$CHANNEL" --argjson build "$GITHUB_RUN_NUMBER" \
             --arg win "$(sha ThixShot-win-x64.msi)" --arg arm "$(sha ThixShot-osx-arm64.zip)" \
-            --arg intel "$(sha ThixShot-osx-x64.zip)" \
-            '{version:$version,channel:$channel,buildNumber:$build,packages:{
+            --arg intel "$(sha ThixShot-osx-x64.zip)" --argjson installer "$(cat ../source/src/ThixShot/installer.json)" \
+            '{version:$version,channel:$channel,buildNumber:$build,installer:$installer,packages:{
               "win-x64":{file:"ThixShot-win-x64.msi",sha256:$win},
               "osx-arm64":{file:"ThixShot-osx-arm64.zip",sha256:$arm},
               "osx-x64":{file:"ThixShot-osx-x64.zip",sha256:$intel}}}' > thixshot-update.json

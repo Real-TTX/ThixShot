@@ -1,0 +1,6 @@
+{
+  "autostart": { "default": true },
+  "automaticUpdates": { "default": false },
+  "minimizeToTray": { "default": true },
+  "fileTypes": []
+}

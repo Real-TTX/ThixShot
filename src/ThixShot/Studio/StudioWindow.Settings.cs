@@ -104,12 +104,18 @@ internal sealed partial class StudioWindow
     private Control SettingsPage()
     {
         var automatic = SettingSwitch("Bei der Anmeldung starten", AutostartService.IsEnabled(), AutostartService.SetEnabled);
+        // "Anwendung ins Tray minimieren" (TrayBehavior: its description says what it does on this system; the tray icon follows at once)
+        var tray = SettingSwitch(TrayBehavior.Title, TrayBehavior.MinimizeToTray, value => SettingsService.Update(settings => settings with { MinimizeToTray = value }));
         var appearance = Ui.Choices(["Wie das System", "Hell", "Dunkel"], (int)StudioAppearance.Current,
             i => Run(() => { StudioAppearance.Change((MatAppearance)i); return Task.CompletedTask; }));
         appearance.MinWidth = 170;
         AutomationProperties.SetName(appearance, "Erscheinungsbild");
         var system = Ui.Stack(0, new MatSettingRow { Title = "Bei der Anmeldung starten",
-            Description = "Öffnet das Aufnahmestudio bei deiner nächsten Benutzeranmeldung.", Content = automatic },
+            Description = OperatingSystem.IsMacOS()
+                ? "ThixShot startet mit deiner Anmeldung in der Menüleiste – ohne „Anwendung ins Tray minimieren“ mit dem Aufnahmestudio."
+                : "ThixShot startet mit deiner Anmeldung im Infobereich der Taskleiste – ohne „Anwendung ins Tray minimieren“ mit dem Aufnahmestudio.",
+            Content = automatic },
+            new MatSettingRow { Title = TrayBehavior.Title, Description = TrayBehavior.Description, Content = tray },
             new MatSettingRow { Title = "Erscheinungsbild", Content = appearance, BorderThickness = new Thickness(0) });
         var autoUpdate = SettingSwitch("Updates automatisch installieren", UpdateService.AutoUpdate, value => UpdateService.AutoUpdate = value);
         autoUpdate.IsEnabled = UpdateService.CanUpdate;

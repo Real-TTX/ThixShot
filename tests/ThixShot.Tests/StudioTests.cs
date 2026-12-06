@@ -43,7 +43,7 @@ public sealed class StudioTests
             Click(studio, MatVersion.Format(UpdateService.DisplayVersion, UpdateService.Channel));
             Assert.Contains(studio.GetVisualDescendants().OfType<TextBlock>(), block => block.Text == "Über ThixShot");
         }
-        finally { studio.Close(); }
+        finally { End(studio); }
     }
 
     [AvaloniaFact]
@@ -93,6 +93,16 @@ public sealed class StudioTests
     private static Button ButtonWithLabel(Window window, string label) => Assert.Single(
         window.GetVisualDescendants().OfType<Button>(), button => button.Content as string == label ||
             button.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == label));
+
+    /// <summary>
+    /// Ends a studio of a test for real, as "Beenden" does: closing it only hides it into the tray ("Anwendung ins Tray minimieren", on
+    /// by default), and a ready palette goes with it.
+    /// </summary>
+    internal static void End(StudioWindow studio)
+    {
+        studio.IsExiting = true;
+        studio.Close();
+    }
 
     internal static void Click(Window window, string label)
     {

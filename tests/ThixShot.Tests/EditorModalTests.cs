@@ -75,7 +75,7 @@ public sealed class EditorModalTests
         }
         finally
         {
-            studio.Close();
+            StudioTests.End(studio);
             foreach (var item in MediaLibrary.List().Where(item => !before.Contains(item.Path))) MediaLibrary.Delete(item.Path);
         }
     }

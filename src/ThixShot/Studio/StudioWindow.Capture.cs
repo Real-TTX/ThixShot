@@ -31,7 +31,7 @@ internal sealed partial class StudioWindow
                 if (busy) return;
                 video = startVideo;
                 Run(CaptureAsync);
-            }, () => readyPalette?.Close(), () => Close(), ReadyOptions);
+            }, () => readyPalette?.Close(), Quit, ReadyOptions);
             readyPalette = palette;
             void StudioClosed(object? sender, EventArgs e)
             {
@@ -44,7 +44,7 @@ internal sealed partial class StudioWindow
                 Closed -= StudioClosed;
                 if (readyPalette != palette) return;
                 readyPalette = null;
-                if (!lifetime.IsCancellationRequested) { Show(); Activate(); RefreshPage(); }
+                if (!lifetime.IsCancellationRequested) { ShowFromTray(); RefreshPage(); }
             };
         }
         readyPalette.ShowReady();

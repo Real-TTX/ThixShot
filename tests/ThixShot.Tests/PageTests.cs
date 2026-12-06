@@ -35,7 +35,7 @@ public sealed class PageTests
             Assert.Equal("Adresse deiner ThixCloud", server.Label);
             Assert.IsType<TextBox>(server.Content);
         }
-        finally { StudioAppearance.Change(original); studio.Close(); }
+        finally { StudioAppearance.Change(original); StudioTests.End(studio); }
     }
 
     [AvaloniaFact]
@@ -68,7 +68,7 @@ public sealed class PageTests
             Assert.DoesNotContain(studio.GetVisualDescendants().OfType<ListBox>(),
                 control => AutomationProperties.GetName(control) == "Aufnahmen");
         }
-        finally { studio.Close(); if (saved is not null) MediaLibrary.Delete(saved); }
+        finally { StudioTests.End(studio); if (saved is not null) MediaLibrary.Delete(saved); }
     }
 
     internal static string? Fact(Window window, string label) => Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(),

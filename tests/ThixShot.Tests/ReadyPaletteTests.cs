@@ -39,7 +39,7 @@ public sealed class ReadyPaletteTests
             Assert.Null(studio.ActiveReadyPalette);
             Assert.False(palette.IsVisible);
         }
-        finally { studio.Close(); }
+        finally { StudioTests.End(studio); }
     }
 
     [AvaloniaFact]
@@ -66,7 +66,7 @@ public sealed class ReadyPaletteTests
             Assert.False(studio.IsVisible);
             Assert.True(palette.IsVisible);
         }
-        finally { studio.Close(); }
+        finally { StudioTests.End(studio); }
     }
 
     [AvaloniaFact]

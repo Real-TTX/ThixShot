@@ -61,7 +61,7 @@ public sealed class LibraryEditorTests
             StudioTests.ClickOn(studio, StudioTests.Named(studio, "Zurück zu den Aufnahmeeinstellungen"));
             Assert.Contains(studio.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "Screenshot erstellen" && text.IsEffectivelyVisible);
         }
-        finally { studio.Close(); MediaLibrary.Delete(path); }
+        finally { StudioTests.End(studio); MediaLibrary.Delete(path); }
     }
 
     [AvaloniaFact]
@@ -110,7 +110,7 @@ public sealed class LibraryEditorTests
         }
         finally
         {
-            studio.Close();
+            StudioTests.End(studio);
             foreach (var file in new[] { path, current }.Where(File.Exists)) MediaLibrary.Delete(file);
         }
     }
@@ -142,7 +142,7 @@ public sealed class LibraryEditorTests
                 Assert.True(StudioTests.Named(studio, action).IsVisible);
             PageTests.Snapshot(studio, "library-video");
         }
-        finally { studio.Close(); MediaLibrary.Delete(path); }
+        finally { StudioTests.End(studio); MediaLibrary.Delete(path); }
     }
 
     [AvaloniaFact]

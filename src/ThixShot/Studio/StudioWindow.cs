@@ -96,6 +96,14 @@ internal sealed partial class StudioWindow : MatWindow
         Closing += (_, e) =>
         {
             if (busy && !allowClose) { e.Cancel = true; return; }
+            // The X, Alt+F4 and Cmd+W: into the tray or the end of ThixShot ("Anwendung ins Tray minimieren"). An update, "Beenden" and the
+            // end of the session close it for real.
+            if (!allowClose && !IsExiting && e.CloseReason is not (WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown))
+            {
+                e.Cancel = true;
+                CloseToTrayOrExit();
+                return;
+            }
             updateTimer.Stop(); lifetime.Cancel();
         };
         Closed += (_, _) => { ClearImages(); lifetime.Dispose(); };
@@ -114,6 +122,47 @@ internal sealed partial class StudioWindow : MatWindow
         };
         Opened += async (_, _) => { updateTimer.Start(); await AutomaticUpdateAsync(); };
         updateTimer.Tick += async (_, _) => await AutomaticUpdateAsync();
+    }
+
+    /// <summary>Set by App when ThixShot ends: then the studio really closes.</summary>
+    internal bool IsExiting { get; set; }
+
+    /// <summary>
+    /// Raised when ThixShot should end – closing the studio with "Anwendung ins Tray minimieren" off, "ThixShot beenden" on the capture bar;
+    /// App ends it like "Beenden" in the tray. Without a listener (tests) the studio closes itself.
+    /// </summary>
+    internal event EventHandler? ExitRequested;
+
+    /// <summary>The X, Alt+F4 and Cmd+W: into the tray when "Anwendung ins Tray minimieren" is on (macOS: out of the Dock as well), else ThixShot ends.</summary>
+    internal void CloseToTrayOrExit()
+    {
+        if (!TrayBehavior.MinimizeToTray)
+        {
+            Quit();
+            return;
+        }
+
+        Hide();
+        TrayBehavior.ApplyDock(windowShown: false);
+    }
+
+    /// <summary>The tray, a second start, the Dock, the end of the capture bar: the studio comes up (macOS: in the Dock first).</summary>
+    internal void ShowFromTray()
+    {
+        TrayBehavior.ApplyDock(windowShown: true);
+        Show();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
+    }
+
+    /// <summary>The page "Einstellungen" (the tray's "Einstellungen …").</summary>
+    internal void ShowSettings() => Navigate(destinations[3]);
+
+    private void Quit()
+    {
+        if (ExitRequested is { } exit) { exit(this, EventArgs.Empty); return; }
+        // after the closing that asked for it
+        Dispatcher.UIThread.Post(() => { IsExiting = true; Close(); });
     }
 
     private void ClearImages()

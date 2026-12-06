@@ -5,6 +5,9 @@ namespace ThixShot.Integration;
 
 public static class AutostartService
 {
+    /// <summary>The argument of the start at sign-in: ThixShot starts in the tray then ("Anwendung ins Tray minimieren", else with its window).</summary>
+    public const string StartupArgument = "--autostart";
+
     private const string ValueName = "ThixShot";
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string AgentLabel = "de.thixapps.thixshot";
@@ -35,7 +38,7 @@ public static class AutostartService
             using var key = Registry.CurrentUser.CreateSubKey(RunKey);
             if (enabled)
             {
-                key.SetValue(ValueName, $"\"{executable}\" --autostart", RegistryValueKind.String);
+                key.SetValue(ValueName, $"\"{executable}\" {StartupArgument}", RegistryValueKind.String);
             }
             else
             {
@@ -61,7 +64,7 @@ public static class AutostartService
                 new XElement("dict",
                     new XElement("key", "Label"), new XElement("string", AgentLabel),
                     new XElement("key", "ProgramArguments"), new XElement("array",
-                        new XElement("string", executable), new XElement("string", "--autostart")),
+                        new XElement("string", executable), new XElement("string", StartupArgument)),
                     new XElement("key", "RunAtLoad"), new XElement("true"))));
         UserFiles.Write(AgentFile, plist.ToString());
     }

@@ -14,6 +14,8 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
     <AvaloniaResource Include="Assets/**" />
+    <!-- the install options (SETUP-08): read by InstallerOptions, published by CI as "installer" of the update manifest -->
+    <EmbeddedResource Include="installer.json" LogicalName="installer.json" />
     <InternalsVisibleTo Include="ThixShot.Tests" />
   </ItemGroup>
   <Import Project="../../native/Capture.targets" Condition="Exists('../../native/Capture.targets')" />

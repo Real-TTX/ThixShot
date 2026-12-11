@@ -1,8 +1,8 @@
 # ThixShot – Logo
 
-Ein aufgenommenes Bild (Landschaft mit Sonne) in den weißen Eckmarken einer Bildschirmauswahl, auf einer blauen Kachel –
-im Stil aller Thix-Apps (Kachel mit Rand, weißer Gegenstand, Akzent in der Farbe der App). Akzentfarbe **#2F6FED**,
-dunkles Blau **#163E9E**, Verlauf der Kachel **#5A9CFF → #1E5BE6**, Sonne **#FFC857**.
+Ein aufgenommenes Bild (Landschaft mit Sonne) in den weißen Eckmarken einer Bildschirmauswahl, auf einer Kachel –
+im Stil aller Thix-Apps (Kachel mit Rand, weißer Gegenstand, Akzent in der Farbe der App). Hauptfarbe **#0891B2**,
+Kachel und Abstufungen nach dem Icon-System (Matthix.Apps `docs/ICONS.md`). UI-Akzent **#0F748F** (weißer Text darauf ≥ 4,5 : 1), Akzenttext auf Hell **#0E819E**.
 
 | Datei | Detailstufe | Einsatz |
 |---|---|---|

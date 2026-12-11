@@ -35,7 +35,7 @@ private struct ExportPlan: Codable {
 // ClickEffect in AutoZoom.cs: the same timing, size and colours.
 private enum ClickEffect {
     static let duration = 0.6, radius = 0.03
-    static let red = 0x2F / 255.0, green = 0x6F / 255.0, blue = 0xED / 255.0
+    static let red = 0x08 / 255.0, green = 0x91 / 255.0, blue = 0xB2 / 255.0
     static let fillAlpha = 70 / 255.0, ringAlpha = 235 / 255.0, haloAlpha = 210 / 255.0
     static let ringWidth = 0.16, haloWidth = 0.07
 

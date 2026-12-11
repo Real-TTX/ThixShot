@@ -27,12 +27,12 @@ internal sealed class ZoomTimeline : Control
     private IBrush TextColor => Colour("Mat.TextMuted", "#6D6661");
     private IBrush Track => Colour("Mat.Surface2", "#F1EEEB");
     private IBrush Tick => Colour("Mat.Border", "#E3DFDB");
-    private IBrush Selected => Colour("Mat.Accent", "#2F6FED");
-    private IBrush Normal => Colour("Mat.AccentSoft", "#DDE7FC");
-    private IBrush NormalText => Colour("Mat.AccentText", "#2457C5");
+    private IBrush Selected => Colour("Mat.Accent", App.Accent);
+    private IBrush Normal => Colour("Mat.AccentSoft", "#D7E8EC");
+    private IBrush NormalText => Colour("Mat.AccentText", App.AccentText);
     private IBrush OnAccent => Colour("Mat.OnAccent", "#FFFFFF");
     private IBrush Typing => Colour("Mat.BorderStrong", "#C9C2BB");
-    private IBrush Click => Colour("Mat.AccentText", "#2457C5");
+    private IBrush Click => Colour("Mat.AccentText", App.AccentText);
     private IBrush Head => Colour("Mat.Text", "#292625");
     private IBrush Colour(string key, string fallback) =>
         this.TryFindResource(key, ActualThemeVariant, out var value) && value is IBrush brush ? brush : new SolidColorBrush(Color.Parse(fallback));

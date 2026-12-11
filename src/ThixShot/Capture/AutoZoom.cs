@@ -109,8 +109,8 @@ public static class ClickEffect
     /// <summary>The largest radius as a share of the shorter side of the recorded picture.</summary>
     public const double Radius = 0.03;
 
-    /// <summary>The ring in ThixShot's accent #2F6FED: a soft fill, the ring and a thin white halo outside it (seen on dark and light screens).</summary>
-    public const byte Red = 0x2F, Green = 0x6F, Blue = 0xED;
+    /// <summary>The ring in the colour of ThixShot's icon #0891B2: a soft fill, the ring and a thin white halo outside it (seen on dark and light screens).</summary>
+    public const byte Red = 0x08, Green = 0x91, Blue = 0xB2;
 
     public const double FillAlpha = 70, RingAlpha = 235, HaloAlpha = 210;
 

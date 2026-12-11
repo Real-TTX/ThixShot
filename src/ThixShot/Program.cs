@@ -17,12 +17,21 @@ internal static class Program
 
 public sealed class App : Application
 {
+    /// <summary>
+    /// ThixShot's accent: the cyan of its icon (#0891B2, Matthix.Apps docs/ICONS.md) as a fill that carries white text (4.5:1 and more);
+    /// MatDesktop derives the other accent tokens of light and dark from it.
+    /// </summary>
+    public const string Accent = "#0F748F";
+
+    /// <summary>The accent as text and symbols on a light surface (4.5:1 and more on white).</summary>
+    public const string AccentText = "#0E819E";
+
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
         MatText.Language = "de";
         using var icon = AssetLoader.Open(new Uri("avares://ThixShot/Assets/ThixShot.ico"));
-        MatTheme.Install(this, new MatThemeOptions("#2F6FED", Appearance: StudioAppearance.Current) { Icon = new WindowIcon(icon) });
+        MatTheme.Install(this, new MatThemeOptions(Accent, AccentText: AccentText, Appearance: StudioAppearance.Current) { Icon = new WindowIcon(icon) });
         // the menu of the program on macOS: Über ThixShot and Einstellungen of the studio
         MatAppMenu.Install(this, "ThixShot",
             about: () => Studio?.ShowAboutFromMenu(),

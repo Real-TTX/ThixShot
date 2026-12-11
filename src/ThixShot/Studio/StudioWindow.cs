@@ -121,6 +121,27 @@ internal sealed partial class StudioWindow : MatWindow
         foreach (var image in thumbnails) image.Dispose();
         thumbnails.Clear();
     }
+    /// <summary>Einstellungen of the menu of the program (macOS).</summary>
+    internal void ShowSettingsFromMenu() => ShowFromMenu(destinations[3]);
+
+    /// <summary>"Über ThixShot" of the menu of the program (macOS).</summary>
+    internal void ShowAboutFromMenu() => ShowFromMenu(destinations[4]);
+
+    // The studio comes back (also from the ready mode: closing the palette shows it again on the page now current) and shows the page.
+    private void ShowFromMenu(string destination)
+    {
+        if (busy) return;
+        if (readyPalette != null)
+        {
+            current = destination;
+            readyPalette.Close();
+            return;
+        }
+        if (!IsVisible) Show();
+        Activate();
+        Navigate(destination);
+    }
+
     private void Navigate(string title)
     {
         if (busy) return;

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- ThixShot: ein Bild mit Sonne und Bergen in den vier Eckmarken einer Bildschirmauswahl. Icon system (Matthix.Apps proposals/icon-system): main colour #0891B2. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0.55" y2="1">
+      <stop offset="0" stop-color="#4BB5CD"/>
+      <stop offset="1" stop-color="#0F748F"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E2F4FA"/>
+    </linearGradient>
+    <filter id="lift" x="-25%" y="-25%" width="150%" height="160%">
+      <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#023441" flood-opacity="0.4"/>
+    </filter>
+  </defs>
+  <rect width="256" height="256" fill="url(#tile)"/>
+  <path d="M50 86V70Q50 50 70 50H86M170 50H186Q206 50 206 70V86M206 170V186Q206 206 186 206H170M86 206H70Q50 206 50 186V170" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="76" y="80" width="104" height="96" rx="14" fill="url(#paper)" filter="url(#lift)"/>
+  <circle cx="104" cy="108" r="11" fill="#00566B" fill-opacity="0.4"/>
+  <path d="M76 160L104 132L120 148L146 120L180 154V162Q180 176 166 176H90Q76 176 76 162Z" fill="#00566B" fill-opacity="0.72"/>
+</svg>

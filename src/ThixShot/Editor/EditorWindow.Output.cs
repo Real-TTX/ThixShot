@@ -28,7 +28,7 @@ internal sealed partial class EditorWindow
         actions.Add(Ui.Button("Als Kopie speichern", "file", SaveCopy));
         actions.Add(Ui.Button("Kopieren", "copy", () => _ = CopyAsync()));
         actions.Add(Ui.Button("PNG exportieren", "download", () => _ = ExportAsync()));
-        actions.Add(Ui.Button("In ThixCloud sichern", "cloud", () => _ = UploadAsync()));
+        actions.Add(Ui.Button("In MatCloud sichern", "cloud", () => _ = UploadAsync()));
         actions.Add(Ui.Button("Löschen", "trash", () => _ = DeleteAsync(), "danger"), separated: true);
         return actions;
     }
@@ -75,7 +75,7 @@ internal sealed partial class EditorWindow
         catch (Exception error) { hint.Text = error.Message; return Task.FromResult(false); }
     }
 
-    // ThixCloud gets what the editor shows: unsaved edits are saved first.
+    // MatCloud gets what the editor shows: unsaved edits are saved first.
     private async Task UploadAsync()
     {
         if (outputBusy || itemPath is null || commands is null) return;

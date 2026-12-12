@@ -23,7 +23,7 @@ internal sealed partial class StudioWindow : MatWindow
     private readonly TextBox globalSearch = new() { Watermark = "Mediathek durchsuchen" };
     private readonly List<Bitmap> thumbnails = [];
     private readonly CancellationTokenSource lifetime = new();
-    private readonly List<string> destinations = ["Aufnahmestudio", "Mediathek", "ThixCloud", "Einstellungen", "Über ThixShot"];
+    private readonly List<string> destinations = ["Aufnahmestudio", "Mediathek", "MatCloud", "Einstellungen", "Über ThixShot"];
 
     private readonly DispatcherTimer updateTimer = new() { Interval = TimeSpan.FromHours(6) };
     private string current = "Aufnahmestudio";
@@ -165,7 +165,7 @@ internal sealed partial class StudioWindow : MatWindow
             {
                 "Aufnahmestudio" => StudioPage(items),
                 "Mediathek" => LibraryPage(items),
-                "ThixCloud" => CloudPage(),
+                "MatCloud" => CloudPage(),
                 "Einstellungen" => SettingsPage(),
                 _ => AboutPage()
             };
@@ -193,7 +193,7 @@ internal sealed partial class StudioWindow : MatWindow
     private static string FoldPreference => Path.Combine(UserFiles.DirectoryPath, "sidebar-folded");
     private void RefreshFoot()
     {
-        var label = CloudService.IsConnected ? "ThixCloud verbunden" : "Mit Cloud verbinden";
+        var label = CloudService.IsConnected ? "MatCloud verbunden" : "Mit Cloud verbinden";
         var cloud = Ui.Button(label, "cloud", () => Navigate(destinations[2]), "flat");
         if (sidebar.IsFolded) cloud.Content = Ui.Icon("cloud");
         ToolTip.SetTip(cloud, label);

@@ -1,4 +1,4 @@
-# ThixShot in ThixCloud freischalten
+# ThixShot in MatCloud freischalten
 
 ThixShot koppelt ein eigenes Gerät mit der App-ID `shot` über die Browseranmeldung von MatCloud. Die App legt im persönlichen ThixDrive den Ordner **ThixShot** an. Gleichnamige Uploads erhalten einen freien Namen. Große Aufnahmen werden in Teilen übertragen.
 
@@ -10,6 +10,6 @@ git apply ../ThixShot/integrations/matcloud/thixshot.patch
 dotnet test
 ```
 
-Die geänderte MatCloud regulär bereitstellen und im Administrationsbereich ThixShot und ThixDrive aktivieren. Unter **ThixCloud** die HTTPS-Adresse der Installation angeben und **Im Browser anmelden** wählen. Den Gerätecode bestätigen und eine Aufnahme in der Mediathek für den Upload auswählen. Der Gerätezugang lässt sich im ThixCloud-Konto widerrufen.
+Die geänderte MatCloud regulär bereitstellen und im Administrationsbereich ThixShot und ThixDrive aktivieren. Unter **MatCloud** die HTTPS-Adresse der Installation angeben und **Im Browser anmelden** wählen. Den Gerätecode bestätigen und eine Aufnahme in der Mediathek für den Upload auswählen. Der Gerätezugang lässt sich im MatCloud-Konto widerrufen.
 
 Der Desktop-Client enthält eine mit MatClouds `tools/contract-copy.js` erzeugte Kopie des gepatchten Vertrags 1.4.1. Die Speicherberechtigung und das Kontingent prüft der Server bei jedem Upload.

@@ -23,20 +23,20 @@ internal sealed partial class StudioWindow
 
     private Control CloudPage()
     {
-        var state = Ui.Stack(16, PageTitle("ThixCloud"));
+        var state = Ui.Stack(16, PageTitle("MatCloud"));
         state.MaxWidth = 650;
         state.HorizontalAlignment = HorizontalAlignment.Left;
         if (CloudService.IsConnected)
         {
             state.Children.Add(PageCard(new MatFacts { Facts = [
                 new("Cloud", CloudService.ServerUrl), new("Dieses Gerät", Environment.MachineName), new("Ablage", "ThixDrive / ThixShot")] }));
-            state.Children.Add(Copy("Wähle in der Mediathek die Aufnahme, die du in ThixCloud sichern möchtest."));
+            state.Children.Add(Copy("Wähle in der Mediathek die Aufnahme, die du in MatCloud sichern möchtest."));
             state.Children.Add(Ui.Row(8, Ui.Button("Gerät trennen", null, () => Run(async () =>
             { await CloudService.DisconnectAsync(); ShowMessage("Cloud-Verbindung getrennt."); }))));
             return state;
         }
         var address = new TextBox { Watermark = "https://cloud.example.com", MinWidth = 300 };
-        state.Children.Add(new MatFormField { Label = "Adresse deiner ThixCloud", Content = address,
+        state.Children.Add(new MatFormField { Label = "Adresse deiner MatCloud", Content = address,
             Hint = "Verbinde dieses Gerät mit deinem Konto, um ausgewählte Aufnahmen in ThixDrive zu sichern." });
         state.Children.Add(Ui.Row(8, Ui.Button("Im Browser anmelden", "cloud", () => Run(() => ConnectCloudAsync(address.Text)), "primary")));
         return state;
@@ -46,14 +46,14 @@ internal sealed partial class StudioWindow
     {
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         var address = new TextBox { Text = initialAddress, Watermark = "https://cloud.example.com" };
-        var field = new MatFormField { Label = "Adresse deiner ThixCloud", Content = address };
-        var feedback = Copy("Gib die Adresse deiner ThixCloud-Instanz ein.");
+        var field = new MatFormField { Label = "Adresse deiner MatCloud", Content = address };
+        var feedback = Copy("Gib die Adresse deiner MatCloud-Instanz ein.");
         var code = new SelectableTextBlock { FontSize = MatTokens.Type.Fs2xl, FontWeight = FontWeight.SemiBold, LetterSpacing = 3 }
             .Use(TextBlock.FontFamilyProperty, "Mat.Mono").Use(TextBlock.ForegroundProperty, "Mat.AccentText");
         var codePanel = PageCard(Ui.Stack(8, Copy("Dein Code"), code));
         codePanel.IsVisible = false;
         var body = Ui.Stack(12, new TextBlock { Text = "Gerät verbinden" }.Themed("MatText.SectionTitle"), field, feedback, codePanel);
-        var dialog = Dialog("ThixCloud · Gerät verbinden", body);
+        var dialog = Dialog("MatCloud · Gerät verbinden", body);
         var start = new Button { Content = "Im Browser anmelden" }.Themed("MatButton.Primary");
         var cancelButton = Ui.Button("Abbrechen", null, dialog.Close);
         body.Children.Add(Ui.Row(8, start, cancelButton));
@@ -70,7 +70,7 @@ internal sealed partial class StudioWindow
                     feedback.Text = "Bestätige diesen Code in deinem Browser.";
                     try { OpenBrowser(uri); } catch { feedback.Text = $"Öffne {uri} im Browser und bestätige den Code."; }
                 }), cancel.Token);
-            try { await connecting; if (dialog.IsVisible) dialog.Close(); ShowMessage("Dieses Gerät ist mit ThixCloud verbunden."); }
+            try { await connecting; if (dialog.IsVisible) dialog.Close(); ShowMessage("Dieses Gerät ist mit MatCloud verbunden."); }
             catch (OperationCanceledException) when (cancel.IsCancellationRequested) { }
             catch (Exception ex) { feedback.Text = ex.Message; codePanel.IsVisible = false; }
             finally { start.IsEnabled = true; address.IsEnabled = true; }
@@ -87,8 +87,8 @@ internal sealed partial class StudioWindow
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         var bar = new ProgressBar { Maximum = 1, Height = 8, IsIndeterminate = true };
         var label = Copy(Path.GetFileName(path));
-        var body = Ui.Stack(13, new TextBlock { Text = "In ThixCloud sichern" }.Themed("MatText.SectionTitle"), label, bar);
-        var dialog = Dialog("ThixCloud · Upload", body);
+        var body = Ui.Stack(13, new TextBlock { Text = "In MatCloud sichern" }.Themed("MatText.SectionTitle"), label, bar);
+        var dialog = Dialog("MatCloud · Upload", body);
         body.Children.Add(Ui.Button("Abbrechen", null, dialog.Close));
         dialog.Closed += (_, _) => cancel.Cancel();
         var open = dialog.ShowDialog(owner ?? this);

@@ -7,7 +7,7 @@ using Avalonia.Layout;
 namespace ThixShot.Editor;
 
 /// <summary>
-/// What an editor opened for a capture of the library leaves to the studio: saving to ThixCloud (with its sign-in) and playing the
+/// What an editor opened for a capture of the library leaves to the studio: saving to MatCloud (with its sign-in) and playing the
 /// video with its zooms in the system's player. <see cref="Upload"/> tells whether the file went up.
 /// </summary>
 internal sealed record MediaCommands(Func<Window, string, Task<bool>> Upload, Func<Window, string, Task> Play);

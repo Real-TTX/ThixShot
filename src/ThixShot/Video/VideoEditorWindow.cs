@@ -165,7 +165,7 @@ internal sealed class VideoEditorWindow : MatWindow
         {
             var player = Ui.Button("Im Player abspielen", "external", () => _ = PlayAsync());
             ToolTip.SetTip(player, "Das Video mit Zooms und Klicks im Standardplayer abspielen");
-            actions.Add(player).Add(Ui.Button("In ThixCloud sichern", "cloud", () => _ = UploadAsync()));
+            actions.Add(player).Add(Ui.Button("In MatCloud sichern", "cloud", () => _ = UploadAsync()));
             actions.Add(Ui.Button("Löschen", "trash", () => _ = DeleteAsync(), "danger"), separated: true);
         }
         var footer = Strip(actions, new Thickness(20, 12), true);
@@ -409,7 +409,7 @@ internal sealed class VideoEditorWindow : MatWindow
         catch (Exception error) { SetHint(error.Message); return false; }
     }
 
-    // The player and ThixCloud get the saved version: unsaved changes are saved first.
+    // The player and MatCloud get the saved version: unsaved changes are saved first.
     private bool SaveFirst()
     {
         if (Dirty) Save();

@@ -60,7 +60,7 @@ internal sealed partial class EditorWindow : MatWindow
 
     public EditorWindow(Stream source, bool sample = false) : this(source, sample, null, null) { }
 
-    /// <summary>Opens a screenshot of the library: saving replaces it, the title renames it, ThixCloud and deleting are at the bottom.</summary>
+    /// <summary>Opens a screenshot of the library: saving replaces it, the title renames it, MatCloud and deleting are at the bottom.</summary>
     public EditorWindow(Stream source, string libraryPath, MediaCommands commands) : this(source, false, libraryPath, commands) { }
 
     private EditorWindow(Stream source, bool sample, string? libraryPath, MediaCommands? commands)

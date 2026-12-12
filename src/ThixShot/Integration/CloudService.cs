@@ -54,7 +54,7 @@ public static class CloudService
         }
         catch (CloudException ex) when (ex.StatusCode == HttpStatusCode.BadRequest && ex.Field == "app")
         {
-            throw new InvalidOperationException("Dieser Server kennt ThixShot noch nicht. Die ThixCloud benötigt die App-Freigabe für „shot“.", ex);
+            throw new InvalidOperationException("Dieser Server kennt ThixShot noch nicht. Die MatCloud benötigt die App-Freigabe für „shot“.", ex);
         }
         finally { ConnectionLock.Release(); }
     }
@@ -88,7 +88,7 @@ public static class CloudService
         await ConnectionLock.WaitAsync(ct);
         try
         {
-            var connection = Load() ?? throw new UnauthorizedAccessException("Verbinde zuerst dein ThixCloud-Konto.");
+            var connection = Load() ?? throw new UnauthorizedAccessException("Verbinde zuerst dein MatCloud-Konto.");
             using var client = AuthorizedClient(connection);
             try
             {
@@ -97,7 +97,7 @@ public static class CloudService
                 var size = source.Length;
                 if (size == 0) throw new InvalidDataException("Die Aufnahme ist leer.");
                 if (size > quota.MaxFileBytes || (quota.QuotaBytes is long limit && size > limit - quota.UsedBytes))
-                    throw new IOException("Die Aufnahme überschreitet das Dateilimit oder den freien Speicher deiner ThixCloud.");
+                    throw new IOException("Die Aufnahme überschreitet das Dateilimit oder den freien Speicher deiner MatCloud.");
                 var folderId = await GetFolderAsync(client, ct);
                 await client.UploadDriveFileAsync(folderId, Path.GetFileName(filePath), source, DriveNameConflict.Rename, ct,
                     progress is null ? null : new ByteProgress(progress, size));
@@ -151,7 +151,7 @@ public static class CloudService
             uri.Query.Length != 0 || uri.Fragment.Length != 0 ||
             !(uri.Scheme == Uri.UriSchemeHttps || (uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback)))
         {
-            throw new ArgumentException("Gib die HTTPS-Adresse deiner ThixCloud ein.");
+            throw new ArgumentException("Gib die HTTPS-Adresse deiner MatCloud ein.");
         }
         return uri.AbsoluteUri.TrimEnd('/');
     }

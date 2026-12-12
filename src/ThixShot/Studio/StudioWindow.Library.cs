@@ -235,7 +235,7 @@ internal sealed partial class StudioWindow
         if (item.IsVideo) actions.Add(Ui.IconButton("Abspielen", "play", () => Run(() => PlayVideoAsync(item))));
         else actions.Add(Ui.IconButton("Kopieren", "copy", () => Run(() => CopyImageAsync(item))));
         actions.Add(Ui.IconButton(item.IsVideo ? "Als MP4 exportieren" : "Als PNG exportieren", "download", () => Run(() => ExportAsync(item))));
-        actions.Add(Ui.IconButton("In ThixCloud sichern", "cloud", () => Run(() => UploadItemAsync(item))));
+        actions.Add(Ui.IconButton("In MatCloud sichern", "cloud", () => Run(() => UploadItemAsync(item))));
         actions.Add(Ui.IconButton(OperatingSystem.IsMacOS() ? "Im Finder zeigen" : "Im Ordner zeigen", "folder-open", () => Reveal(item)));
         actions.Add(Ui.IconButton("Löschen", "trash", () => Run(() => DeleteAsync(item, order)), "danger"), separated: true);
 
@@ -321,7 +321,7 @@ internal sealed partial class StudioWindow
         Process.Start(new ProcessStartInfo(file) { UseShellExecute = true });
     });
 
-    /// <summary>Opens a capture in its editor: the editor has its name, saving, exporting, ThixCloud and deleting.</summary>
+    /// <summary>Opens a capture in its editor: the editor has its name, saving, exporting, MatCloud and deleting.</summary>
     private async Task OpenEditorAsync(MediaItem item)
     {
         if (item.IsVideo) { await EditVideoAsync(item); return; }

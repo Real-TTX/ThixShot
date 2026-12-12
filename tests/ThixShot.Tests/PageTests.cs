@@ -32,7 +32,7 @@ public sealed class PageTests
             Snapshot(studio, "settings-dark");
             StudioTests.Click(studio, "Mit Cloud verbinden");
             var server = Assert.Single(studio.GetVisualDescendants().OfType<MatFormField>());
-            Assert.Equal("Adresse deiner ThixCloud", server.Label);
+            Assert.Equal("Adresse deiner MatCloud", server.Label);
             Assert.IsType<TextBox>(server.Content);
         }
         finally { StudioAppearance.Change(original); studio.Close(); }
@@ -57,7 +57,7 @@ public sealed class PageTests
             Assert.Single(list.Items);
             Assert.Equal("Screenshot (PNG)", Fact(studio, "Typ"));
             Assert.StartsWith($"{first.PixelSize.Width} × {first.PixelSize.Height} px", Fact(studio, "Größe"));
-            foreach (var action in new[] { "Im Bildeditor bearbeiten", "Kopieren", "Als PNG exportieren", "In ThixCloud sichern", "Löschen" })
+            foreach (var action in new[] { "Im Bildeditor bearbeiten", "Kopieren", "Als PNG exportieren", "In MatCloud sichern", "Löschen" })
                 Assert.True(StudioTests.Named(studio, action).IsVisible);
             Snapshot(studio, "library");
             var formats = Assert.Single(studio.GetVisualDescendants().OfType<ComboBox>(),

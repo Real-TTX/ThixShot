@@ -138,7 +138,7 @@ public sealed class LibraryEditorTests
             Assert.StartsWith("1280 × 720 px", PageTests.Fact(studio, "Größe"));
             var preview = StudioTests.Named(studio, "Vorschau");
             Assert.NotEmpty(preview.GetVisualDescendants().OfType<Image>());
-            foreach (var action in new[] { "Im Videoeditor bearbeiten", "Abspielen", "Als MP4 exportieren", "In ThixCloud sichern", "Löschen" })
+            foreach (var action in new[] { "Im Videoeditor bearbeiten", "Abspielen", "Als MP4 exportieren", "In MatCloud sichern", "Löschen" })
                 Assert.True(StudioTests.Named(studio, action).IsVisible);
             PageTests.Snapshot(studio, "library-video");
         }
@@ -189,7 +189,7 @@ public sealed class LibraryEditorTests
             Assert.Null(canvas.Target);
             Assert.True(editor.IsVisible);
 
-            StudioTests.Click(editor, "In ThixCloud sichern");
+            StudioTests.Click(editor, "In MatCloud sichern");
             await Until(() => uploads.Count == 1);
             Assert.Equal(current, uploads[0]);
 

@@ -18,7 +18,7 @@ internal static class Program
 
     /// <summary>
     /// One program for everything: a setup command line (<see cref="InstallerOptions.RunSetup"/>: "--configure" with the install options –
-    /// ThixLauncher calls it on macOS after it copied the bundle; a wrong value ends with exit code 2) or ThixShot itself, once per user:
+    /// MatLauncher calls it on macOS after it copied the bundle; a wrong value ends with exit code 2) or ThixShot itself, once per user:
     /// a second start shows the studio of the first one and ends.
     /// </summary>
     [STAThread]

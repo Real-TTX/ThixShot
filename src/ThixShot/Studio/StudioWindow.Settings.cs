@@ -29,7 +29,7 @@ internal sealed partial class StudioWindow
         if (CloudService.IsConnected)
         {
             state.Children.Add(PageCard(new MatFacts { Facts = [
-                new("Cloud", CloudService.ServerUrl), new("Dieses Gerät", Environment.MachineName), new("Ablage", "ThixDrive / ThixShot")] }));
+                new("Cloud", CloudService.ServerUrl), new("Dieses Gerät", Environment.MachineName), new("Ablage", "MatDrive / ThixShot")] }));
             state.Children.Add(Copy("Wähle in der Mediathek die Aufnahme, die du in MatCloud sichern möchtest."));
             state.Children.Add(Ui.Row(8, Ui.Button("Gerät trennen", null, () => Run(async () =>
             { await CloudService.DisconnectAsync(); ShowMessage("Cloud-Verbindung getrennt."); }))));
@@ -37,7 +37,7 @@ internal sealed partial class StudioWindow
         }
         var address = new TextBox { Watermark = "https://cloud.example.com", MinWidth = 300 };
         state.Children.Add(new MatFormField { Label = "Adresse deiner MatCloud", Content = address,
-            Hint = "Verbinde dieses Gerät mit deinem Konto, um ausgewählte Aufnahmen in ThixDrive zu sichern." });
+            Hint = "Verbinde dieses Gerät mit deinem Konto, um ausgewählte Aufnahmen in MatDrive zu sichern." });
         state.Children.Add(Ui.Row(8, Ui.Button("Im Browser anmelden", "cloud", () => Run(() => ConnectCloudAsync(address.Text)), "primary")));
         return state;
     }
@@ -96,7 +96,7 @@ internal sealed partial class StudioWindow
         {
             var progress = new Progress<double>(value => { bar.IsIndeterminate = false; bar.Value = value; });
             await CloudService.UploadAsync(path, progress, cancel.Token);
-            ShowMessage("In ThixDrive im Ordner ThixShot gesichert.");
+            ShowMessage("In MatDrive im Ordner ThixShot gesichert.");
         }
         finally { if (dialog.IsVisible) dialog.Close(); await open; }
     }

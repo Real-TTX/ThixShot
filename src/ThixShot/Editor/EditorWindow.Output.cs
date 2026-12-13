@@ -83,7 +83,7 @@ internal sealed partial class EditorWindow
         outputBusy = true;
         try
         {
-            if (await commands.Upload(this, itemPath)) hint.Text = "In ThixDrive im Ordner ThixShot gesichert.";
+            if (await commands.Upload(this, itemPath)) hint.Text = "In MatDrive im Ordner ThixShot gesichert.";
         }
         catch (OperationCanceledException) { hint.Text = "Upload abgebrochen."; }
         catch (Exception error) { hint.Text = error.GetBaseException().Message; }

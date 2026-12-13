@@ -2,7 +2,7 @@ namespace ThixShot.Integration;
 
 /// <summary>
 /// What an installation of ThixShot offers (SETUP-08 of MatDesign): <c>installer.json</c>, embedded in the program and published as the
-/// block <c>"installer"</c> of the update manifest – so ThixLauncher and ThixInstall ask the same questions and pass the answers on
+/// block <c>"installer"</c> of the update manifest – so MatLauncher and ThixInstall ask the same questions and pass the answers on
 /// (macOS: <c>ThixShot --configure …</c> after the bundle was copied; the MSI of Windows installs without options). An option that is null
 /// is not offered.
 /// </summary>

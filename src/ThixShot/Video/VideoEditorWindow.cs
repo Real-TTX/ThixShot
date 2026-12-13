@@ -430,7 +430,7 @@ internal sealed class VideoEditorWindow : MatWindow
     {
         if (working || commands is null || !SaveFirst()) return;
         Pause(); working = true;
-        try { if (await commands.Upload(this, source)) SetHint("In ThixDrive im Ordner ThixShot gesichert."); }
+        try { if (await commands.Upload(this, source)) SetHint("In MatDrive im Ordner ThixShot gesichert."); }
         catch (OperationCanceledException) { SetHint("Upload abgebrochen."); }
         catch (Exception error) { SetHint(error.GetBaseException().Message); }
         finally { working = false; }

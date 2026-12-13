@@ -6,14 +6,14 @@ namespace ThixShot.Integration;
 /// The install options of ThixShot (SETUP-08 of MatDesign) – one contract for every Thix app:
 /// <list type="bullet">
 /// <item><see cref="Config"/>: what an installation offers, from <c>installer.json</c> (embedded; CI puts the same file into the update
-/// manifest as <c>"installer"</c>, where ThixLauncher and ThixInstall read it): autostart, automatic updates and "Anwendung ins Tray
+/// manifest as <c>"installer"</c>, where MatLauncher and ThixInstall read it): autostart, automatic updates and "Anwendung ins Tray
 /// minimieren" – no desktop shortcut, no file types.</item>
 /// <item><see cref="Parse"/>: the command line of SETUP-05 – <c>--quiet</c>, <c>--update</c>, <c>--configure</c>, <c>--uninstall</c>,
 /// <c>--start</c>, and the options <c>--autostart=yes|no</c>, <c>--automatic-updates=yes|no</c>, <c>--minimize-to-tray=yes|no</c>,
 /// <c>--file-types=none|default</c>. A wrong value fails at once (exit code 2). A bare <c>--autostart</c> (no "=") is the start at sign-in.</item>
 /// <item><see cref="Current"/> and <see cref="Apply"/>: what the installed app has, and making it so.</item>
 /// <item><see cref="RunSetup"/>: the program's answer to such a command line. ThixShot does not install itself – the MSI does on
-/// Windows, the bundle is the installation on macOS –, so only <c>--configure</c> acts (ThixLauncher calls it on macOS after it copied
+/// Windows, the bundle is the installation on macOS –, so only <c>--configure</c> acts (MatLauncher calls it on macOS after it copied
 /// the bundle); <c>--quiet</c>, <c>--update</c> and <c>--uninstall</c> are refused with exit code 2 and the reason on stderr.</item>
 /// </list>
 /// </summary>
@@ -95,7 +95,7 @@ internal static class InstallerOptions
         return new SetupRequest(action, choices, args.Contains(QuietArgument), args.Contains(StartArgument));
     }
 
-    /// <summary>The arguments of SETUP-05 for these choices (what ThixLauncher passes; tests and documentation).</summary>
+    /// <summary>The arguments of SETUP-05 for these choices (what MatLauncher passes; tests and documentation).</summary>
     public static IReadOnlyList<string> ToArguments(InstallChoices choices)
     {
         var arguments = new List<string>();

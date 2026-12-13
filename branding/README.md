@@ -19,4 +19,4 @@ cd tools && npm install && node render-icons.js
 Das Skript rendert mit dem installierten Microsoft Edge (headless) und schreibt zusätzlich `src/ThixShot/Assets/ThixShot.ico`
 (Programm, Fenster, MSI), `ThixShot.png` (1024 px mit Apples Rand; `scripts/package-macos.sh` baut daraus das `.icns`) und
 `Mark.png` (Logo in den Titelleisten und der Bereitschaftsleiste).
-Das Icon liegt außerdem im ThixLauncher (`src/ThixLauncher/Assets/apps/thixshot.png` = `png/thixshot-256.png`).
+Das Icon liegt außerdem im MatLauncher (`src/MatLauncher/Assets/apps/thixshot.png` = `png/thixshot-256.png`).

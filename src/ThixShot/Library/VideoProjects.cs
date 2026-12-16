@@ -39,7 +39,7 @@ internal static class VideoProjects
         var empty = new VideoProject(Guid.Empty, false, info.Length, info.LastWriteTimeUtc.Ticks, []);
         if (!File.Exists(Metadata(path))) return empty;
         var stored = JsonSerializer.Deserialize<VideoProject>(File.ReadAllBytes(Metadata(path)));
-        if (stored is null || stored.Zooms is null) throw new InvalidDataException("Das Videoprojekt konnte nicht gelesen werden.");
+        if (stored is null || stored.Zooms is null) throw new InvalidDataException(T("Das Videoprojekt konnte nicht gelesen werden.", "The video project could not be read."));
         return stored.SourceSize == empty.SourceSize && stored.SourceTimestamp == empty.SourceTimestamp ? stored : empty;
     }
 
@@ -52,7 +52,7 @@ internal static class VideoProjects
         using var writeLock = Acquire();
         var current = Read(path);
         if (current.Revision != baseline.Revision || current.SourceSize != baseline.SourceSize || current.SourceTimestamp != baseline.SourceTimestamp)
-            throw new IOException("Die Aufnahme wurde inzwischen geändert. Öffne den Editor erneut.");
+            throw new IOException(T("Die Aufnahme wurde inzwischen geändert. Öffne den Editor erneut.", "The capture has been changed in the meantime. Open the editor again."));
         foreach (var zoom in edit.Zooms)
         {
             if (!double.IsFinite(zoom.StartSeconds) || zoom.StartSeconds < 0 || !double.IsFinite(zoom.DurationSeconds) || zoom.DurationSeconds <= 0
@@ -99,7 +99,7 @@ internal static class VideoProjects
             ct.ThrowIfCancellationRequested();
             using var writeLock = await AcquireForRenderAsync(ct).ConfigureAwait(false);
             if (Read(path).Revision != project.Revision)
-                throw new IOException("Die Zoomeinstellungen wurden während des Renderns geändert.");
+                throw new IOException(T("Die Zoomeinstellungen wurden während des Renderns geändert.", "The zoom settings were changed while rendering."));
             if (!File.Exists(rendered)) File.Move(tmp, rendered);
             RemoveOldRenders(project.Revision);
             return rendered;
@@ -160,7 +160,7 @@ internal static class VideoProjects
         if (!Path.GetExtension(full).Equals(".mp4", StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("Für ein Videoprojekt ist eine MP4-Aufnahme erforderlich.");
         if (Directory.Exists(Root) && File.GetAttributes(Root).HasFlag(FileAttributes.ReparsePoint))
-            throw new UnauthorizedAccessException("Der Projektordner verweist auf einen anderen Speicherort.");
+            throw new UnauthorizedAccessException(T("Der Projektordner verweist auf einen anderen Speicherort.", "The project folder points to another location."));
         return full;
     }
     private static FileStream Acquire()

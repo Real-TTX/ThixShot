@@ -25,7 +25,7 @@ public static class CaptureService
     {
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Die virtuelle Desktopaufnahme benötigt Windows.");
         return await SaveScreenshotAsync(outputPath, ScreenshotTarget.VirtualDesktop, ct).ConfigureAwait(false)
-            ?? throw new IOException("Windows hat kein Bildschirmbild geliefert.");
+            ?? throw new IOException(T("Windows hat kein Bildschirmbild geliefert.", "Windows did not deliver a screen image."));
     }
 
     /// <summary>Lets macOS select a rectangle at native resolution. Escape leaves the destination untouched.</summary>
@@ -73,10 +73,10 @@ public static class CaptureService
         ArgumentNullException.ThrowIfNull(options);
         outputPath = ValidateNewPath(outputPath, ".mp4");
         if (options.Region is { } region && (region.X < 0 || region.Y < 0 || region.Width < 2 || region.Height < 2))
-            throw new ArgumentOutOfRangeException(nameof(options), "Der Aufnahmebereich ist zu klein oder liegt außerhalb des Bildschirms.");
+            throw new ArgumentOutOfRangeException(nameof(options), T("Der Aufnahmebereich ist zu klein oder liegt außerhalb des Bildschirms.", "The capture area is too small or lies outside the screen."));
         cancellationToken.ThrowIfCancellationRequested();
         if (Interlocked.CompareExchange(ref recordingInProgress, 1, 0) != 0)
-            throw new InvalidOperationException("Es läuft bereits eine Bildschirmaufnahme.");
+            throw new InvalidOperationException(T("Es läuft bereits eine Bildschirmaufnahme.", "A screen recording is already running."));
 
         var session = new RecordingSession();
         var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -91,7 +91,7 @@ public static class CaptureService
                     session.Activity = await MacCapture.RecordAsync(temporaryPath, options, session.StopSignal.Task, ready).ConfigureAwait(false);
 
                 if (!session.StopSignal.Task.IsCompleted)
-                    throw new IOException("Die Bildschirmaufnahme wurde unerwartet beendet.");
+                    throw new IOException(T("Die Bildschirmaufnahme wurde unerwartet beendet.", "The screen recording ended unexpectedly."));
                 if (await session.StopSignal.Task.ConfigureAwait(false))
                     File.Move(temporaryPath, outputPath);
             }
@@ -122,9 +122,9 @@ public static class CaptureService
     private static void CheckDesktopAccess()
     {
         if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOSVersionAtLeast(14))
-            throw new PlatformNotSupportedException("Die Bildschirmaufnahme benötigt Windows oder macOS 14 und neuer.");
+            throw new PlatformNotSupportedException(T("Die Bildschirmaufnahme benötigt Windows oder macOS 14 und neuer.", "Screen recording requires Windows or macOS 14 or later."));
         if (!Environment.UserInteractive)
-            throw new UnauthorizedAccessException("Bildschirmaufnahmen benötigen eine interaktive Benutzersitzung.");
+            throw new UnauthorizedAccessException(T("Bildschirmaufnahmen benötigen eine interaktive Benutzersitzung.", "Screen recordings require an interactive user session."));
         if (OperatingSystem.IsWindows())
             WindowsDesktop.CheckAccess();
     }
@@ -135,7 +135,7 @@ public static class CaptureService
         if (!string.Equals(Path.GetExtension(path), extension, StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException($"Die Zieldatei benötigt die Endung {extension}.", nameof(path));
         if (File.Exists(path))
-            throw new IOException("Die Zieldatei ist bereits vorhanden.");
+            throw new IOException(T("Die Zieldatei ist bereits vorhanden.", "The target file already exists."));
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         return path;
     }

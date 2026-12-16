@@ -27,14 +27,14 @@ internal sealed class WindowsDesktop : IDisposable
         // GetSystemMetrics and GDI must both see the same physical coordinate space, including
         // monitors to the left or above the primary display, whatever their DPI scale.
         previousDpiContext = SetThreadDpiAwarenessContext(-4);
-        if (previousDpiContext == 0) throw new Win32Exception(Marshal.GetLastWin32Error(), "Die Bildschirmauflösung konnte nicht ermittelt werden.");
+        if (previousDpiContext == 0) throw new Win32Exception(Marshal.GetLastWin32Error(), T("Die Bildschirmauflösung konnte nicht ermittelt werden.", "The screen resolution could not be determined."));
         try
         {
             var bounds = virtualDesktop
                 ? new CaptureRegion(GetSystemMetrics(VirtualLeft), GetSystemMetrics(VirtualTop), GetSystemMetrics(VirtualWidth), GetSystemMetrics(VirtualHeight))
                 : new CaptureRegion(0, 0, GetSystemMetrics(0), GetSystemMetrics(1));
             Region = selectedRegion ?? bounds;
-            if (!bounds.Contains(Region)) throw new ArgumentException("Der Aufnahmebereich liegt außerhalb des verfügbaren Bildschirms.");
+            if (!bounds.Contains(Region)) throw new ArgumentException(T("Der Aufnahmebereich liegt außerhalb des verfügbaren Bildschirms.", "The capture area lies outside the available screen."));
             double scale = Math.Min(1, Math.Min(1920d / Region.Width, 1080d / Region.Height));
             Width = video ? Math.Max(2, (int)(Region.Width * scale) / 2 * 2) : Region.Width;
             Height = video ? Math.Max(2, (int)(Region.Height * scale) / 2 * 2) : Region.Height;
@@ -43,7 +43,7 @@ internal sealed class WindowsDesktop : IDisposable
             var header = new BitmapHeader { Size = 40, Width = Width, Height = -Height, Planes = 1, BitCount = 32 };
             bitmap = CreateDIBSection(screen, ref header, 0, out var pixels, 0, 0);
             if (screen == 0 || memory == 0 || bitmap == 0 || pixels == 0)
-                throw new Win32Exception(Marshal.GetLastWin32Error(), "Der Bildschirm konnte nicht geöffnet werden.");
+                throw new Win32Exception(Marshal.GetLastWin32Error(), T("Der Bildschirm konnte nicht geöffnet werden.", "The screen could not be opened."));
             previousBitmap = SelectObject(memory, bitmap);
             if (previousBitmap is 0 or -1)
                 throw new Win32Exception(Marshal.GetLastWin32Error());
@@ -62,13 +62,13 @@ internal sealed class WindowsDesktop : IDisposable
     {
         nint desktop = OpenInputDesktop(0, false, 0x0001); // DESKTOP_READOBJECTS
         if (desktop == 0)
-            throw new UnauthorizedAccessException("Der angemeldete Desktop ist gesperrt oder für die Aufnahme nicht zugänglich.");
+            throw new UnauthorizedAccessException(T("Der angemeldete Desktop ist gesperrt oder für die Aufnahme nicht zugänglich.", "The signed-in desktop is locked or cannot be captured."));
         try
         {
             var activeName = DesktopName(desktop);
             var threadName = DesktopName(GetThreadDesktop(GetCurrentThreadId()));
             if (!string.Equals(activeName, threadName, StringComparison.OrdinalIgnoreCase))
-                throw new UnauthorizedAccessException("Windows hat auf einen anderen Desktop gewechselt.");
+                throw new UnauthorizedAccessException(T("Windows hat auf einen anderen Desktop gewechselt.", "Windows switched to another desktop."));
         }
         finally { CloseDesktop(desktop); }
     }
@@ -77,7 +77,7 @@ internal sealed class WindowsDesktop : IDisposable
     {
         var name = new StringBuilder(256);
         if (handle == 0 || !GetUserObjectInformationW(handle, 2, name, name.Capacity * 2, out _))
-            throw new UnauthorizedAccessException("Windows verweigert den Zugriff auf den angemeldeten Desktop.");
+            throw new UnauthorizedAccessException(T("Windows verweigert den Zugriff auf den angemeldeten Desktop.", "Windows denies access to the signed-in desktop."));
         return name.ToString();
     }
 
@@ -86,12 +86,12 @@ internal sealed class WindowsDesktop : IDisposable
         using var desktop = new WindowsDesktop(null, video: false, virtualDesktop);
         CheckAccess();
         if (!BitBlt(desktop.memory, 0, 0, desktop.Width, desktop.Height, desktop.screen, desktop.Region.X, desktop.Region.Y, SourceCopyWithLayers))
-            throw new Win32Exception(Marshal.GetLastWin32Error(), "Windows konnte das Bildschirmbild nicht kopieren.");
+            throw new Win32Exception(Marshal.GetLastWin32Error(), T("Windows konnte das Bildschirmbild nicht kopieren.", "Windows could not copy the screen image."));
         GdiFlush();
         var info = new SKImageInfo(desktop.Width, desktop.Height, SKColorType.Bgra8888, SKAlphaType.Opaque);
         using var pixels = new SKPixmap(info, desktop.Pixels, info.RowBytes);
         using var image = SKImage.FromPixels(pixels);
-        using var data = image.Encode(SKEncodedImageFormat.Png, 100) ?? throw new IOException("Das PNG konnte nicht kodiert werden.");
+        using var data = image.Encode(SKEncodedImageFormat.Png, 100) ?? throw new IOException(T("Das PNG konnte nicht kodiert werden.", "The PNG could not be encoded."));
         using var output = File.Create(path);
         data.SaveTo(output);
         return desktop.Region;
@@ -104,7 +104,7 @@ internal sealed class WindowsDesktop : IDisposable
         // 30 times a second. The composed desktop (Windows 8 and later) holds the layered windows anyway.
         if (!StretchBlt(memory, 0, 0, Width, Height, screen, viewport.X, viewport.Y, viewport.Width,
                 viewport.Height, SourceCopy))
-            throw new Win32Exception(Marshal.GetLastWin32Error(), "Windows hat die Bildschirmaufnahme unterbrochen.");
+            throw new Win32Exception(Marshal.GetLastWin32Error(), T("Windows hat die Bildschirmaufnahme unterbrochen.", "Windows interrupted the screen recording."));
         if (showCursor)
             DrawCursor(viewport);
         GdiFlush();

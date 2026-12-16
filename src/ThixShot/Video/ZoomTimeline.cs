@@ -110,7 +110,7 @@ internal sealed class ZoomTimeline : Control
         context.DrawRectangle(Track, null, lane, 4, 4);
         if (Activity.Count == 0)
         {
-            var empty = Label("Keine Klicks aufgezeichnet", TextColor);
+            var empty = Label(T("Keine Klicks aufgezeichnet", "No clicks recorded"), TextColor);
             context.DrawText(empty, new Point(MarginX + 8, ActivityTop + (ActivityHeight - empty.Height) / 2));
             return;
         }

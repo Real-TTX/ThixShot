@@ -66,7 +66,7 @@ internal static class CloudCredentials
 
     private static void Check(int status)
     {
-        if (status != 0) throw new InvalidOperationException($"Zugriff auf den macOS-Schlüsselbund fehlgeschlagen ({status}).");
+        if (status != 0) throw new InvalidOperationException(F("Zugriff auf den macOS-Schlüsselbund fehlgeschlagen ({0}).", "Access to the macOS keychain failed ({0}).", status));
     }
 
     [DllImport(Framework)] private static extern int SecKeychainAddGenericPassword(nint keychain, int serviceLength, byte[] service, int accountLength, byte[] account, int length, byte[] data, nint item);

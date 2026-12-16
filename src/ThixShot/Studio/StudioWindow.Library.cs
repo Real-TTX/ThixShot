@@ -52,7 +52,7 @@ internal sealed partial class StudioWindow
         {
             if (list.SelectedItem is not ListBoxItem { Tag: MediaItem item })
             {
-                pane.Child = new TextBlock { Text = items.Count == 0 ? "" : "Wähle eine Aufnahme aus.", HorizontalAlignment = HorizontalAlignment.Center,
+                pane.Child = new TextBlock { Text = items.Count == 0 ? "" : T("Wähle eine Aufnahme aus.", "Choose a capture."), HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center }.Themed("MatText.Muted");
                 return;
             }
@@ -64,29 +64,29 @@ internal sealed partial class StudioWindow
             ?? list.Items.OfType<ListBoxItem>().FirstOrDefault();
         ShowSelected();
 
-        var types = Ui.Choices(["Alle Formate", "Screenshots", "Videos"], kind,
+        var types = Ui.Choices([T("Alle Formate", "All formats"), "Screenshots", "Videos"], kind,
             index => { kind = index; pageNumber = 0; RefreshPage(); });
         types.MinWidth = 128;
         AutomationProperties.SetName(types, "Format");
-        var order = Ui.Choices(["Neueste zuerst", "Älteste zuerst", "Name A–Z"], sort,
+        var order = Ui.Choices([T("Neueste zuerst", "Newest first"), T("Älteste zuerst", "Oldest first"), "Name A–Z"], sort,
             index => { sort = index; pageNumber = 0; RefreshPage(); });
         order.MinWidth = 150;
-        AutomationProperties.SetName(order, "Sortierung");
-        var title = PageTitle("Mediathek");
+        AutomationProperties.SetName(order, T("Sortierung", "Sort"));
+        var title = PageTitle(T("Mediathek", "Library"));
         title.VerticalAlignment = VerticalAlignment.Center;
         var header = Ui.Columns("*,Auto", title, Ui.Row(8, types, order));
 
         var pages = Ui.Row(8);
         if (lastPage > 0)
         {
-            var previous = Ui.Button("Zurück", null, () => { pageNumber--; RefreshPage(); });
-            var next = Ui.Button("Weiter", null, () => { pageNumber++; RefreshPage(); });
+            var previous = Ui.Button(T("Zurück", "Back"), null, () => { pageNumber--; RefreshPage(); });
+            var next = Ui.Button(T("Weiter", "Next"), null, () => { pageNumber++; RefreshPage(); });
             previous.IsEnabled = pageNumber > 0;
             next.IsEnabled = pageNumber < lastPage;
             pages.Children.Add(previous); pages.Children.Add(Copy($"{pageNumber + 1} / {lastPage + 1}")); pages.Children.Add(next);
             pages.Children[1].VerticalAlignment = VerticalAlignment.Center;
         }
-        var count = Copy(items.Count == 1 ? "1 Aufnahme" : $"{items.Count} Aufnahmen");
+        var count = Copy(items.Count == 1 ? T("1 Aufnahme", "1 capture") : F("{0} Aufnahmen", "{0} captures", items.Count));
         count.VerticalAlignment = VerticalAlignment.Center;
         var footer = Ui.Columns("*,Auto", pages, count);
 
@@ -114,7 +114,7 @@ internal sealed partial class StudioWindow
     private ListBox MediaList(IReadOnlyList<MediaItem> items, IReadOnlyList<MediaItem> order)
     {
         var list = new ListBox { SelectionMode = SelectionMode.Single }.Themed("MatList").Use(ItemsControl.ItemContainerThemeProperty, "MatCardRow");
-        AutomationProperties.SetName(list, "Aufnahmen");
+        AutomationProperties.SetName(list, T("Aufnahmen", "Captures"));
         int generation = pageGeneration;
         foreach (var item in items)
             list.Items.Add(new ListBoxItem { Tag = item, Content = RowContent(item, generation) }.Themed("MatCardRow"));
@@ -151,7 +151,7 @@ internal sealed partial class StudioWindow
         labels.VerticalAlignment = VerticalAlignment.Center;
         var row = Ui.Columns("Auto,*", Thumbnail(item, generation, 120, 68, 240), labels);
         row.ColumnSpacing = 14;
-        ToolTip.SetTip(row, item.IsVideo ? "Doppelklick öffnet den Videoeditor" : "Doppelklick öffnet den Bildeditor");
+        ToolTip.SetTip(row, item.IsVideo ? T("Doppelklick öffnet den Videoeditor", "Double-click opens the video editor") : T("Doppelklick öffnet den Bildeditor", "Double-click opens the image editor"));
         return row;
     }
 
@@ -223,35 +223,35 @@ internal sealed partial class StudioWindow
         var preview = new Border { MinHeight = 150, ClipToBounds = true, BorderThickness = new Thickness(1), Cursor = new Cursor(StandardCursorType.Hand) }
             .Use(Border.CornerRadiusProperty, "Mat.RadiusLg").Use(Border.BackgroundProperty, "Mat.Surface2").Use(Border.BorderBrushProperty, "Mat.Border");
         preview.Child = Placeholder(item, 38);
-        AutomationProperties.SetName(preview, "Vorschau");
-        ToolTip.SetTip(preview, item.IsVideo ? "Im Videoeditor öffnen" : "Im Bildeditor öffnen");
+        AutomationProperties.SetName(preview, T("Vorschau", "Preview"));
+        ToolTip.SetTip(preview, item.IsVideo ? T("Im Videoeditor öffnen", "Open in video editor") : T("Im Bildeditor öffnen", "Open in image editor"));
         preview.Tapped += (_, e) => { e.Handled = true; Run(() => OpenEditorAsync(item)); };
 
         var name = new TextBlock { Text = item.Title, TextWrapping = TextWrapping.Wrap, FontSize = 15, FontWeight = FontWeight.SemiBold };
         // Spacing and gap are a little tighter than ThixClip's, so that the six buttons fit the studio's narrower pane in one line.
         var actions = new ActionBar { Spacing = 7, Separation = 14 };
-        actions.Add(Ui.IconButton(item.IsVideo ? "Im Videoeditor bearbeiten" : "Im Bildeditor bearbeiten", "edit",
+        actions.Add(Ui.IconButton(item.IsVideo ? T("Im Videoeditor bearbeiten", "Edit in video editor") : T("Im Bildeditor bearbeiten", "Edit in image editor"), "edit",
             () => Run(() => OpenEditorAsync(item)), "primary"));
-        if (item.IsVideo) actions.Add(Ui.IconButton("Abspielen", "play", () => Run(() => PlayVideoAsync(item))));
-        else actions.Add(Ui.IconButton("Kopieren", "copy", () => Run(() => CopyImageAsync(item))));
-        actions.Add(Ui.IconButton(item.IsVideo ? "Als MP4 exportieren" : "Als PNG exportieren", "download", () => Run(() => ExportAsync(item))));
-        actions.Add(Ui.IconButton("In MatCloud sichern", "cloud", () => Run(() => UploadItemAsync(item))));
-        actions.Add(Ui.IconButton(OperatingSystem.IsMacOS() ? "Im Finder zeigen" : "Im Ordner zeigen", "folder-open", () => Reveal(item)));
-        actions.Add(Ui.IconButton("Löschen", "trash", () => Run(() => DeleteAsync(item, order)), "danger"), separated: true);
+        if (item.IsVideo) actions.Add(Ui.IconButton(T("Abspielen", "Play"), "play", () => Run(() => PlayVideoAsync(item))));
+        else actions.Add(Ui.IconButton(T("Kopieren", "Copy"), "copy", () => Run(() => CopyImageAsync(item))));
+        actions.Add(Ui.IconButton(item.IsVideo ? T("Als MP4 exportieren", "Export as MP4") : T("Als PNG exportieren", "Export as PNG"), "download", () => Run(() => ExportAsync(item))));
+        actions.Add(Ui.IconButton(T("In MatCloud sichern", "Save to MatCloud"), "cloud", () => Run(() => UploadItemAsync(item))));
+        actions.Add(Ui.IconButton(OperatingSystem.IsMacOS() ? T("Im Finder zeigen", "Show in Finder") : T("Im Ordner zeigen", "Show in folder"), "folder-open", () => Reveal(item)));
+        actions.Add(Ui.IconButton(T("Löschen", "Delete"), "trash", () => Run(() => DeleteAsync(item, order)), "danger"), separated: true);
 
-        var size = Fact("layers", "Größe", item.Size);
-        var facts = Ui.Stack(0, Rule(), Fact(item.IsVideo ? "play" : "image", "Typ", item.IsVideo ? "Video (MP4)" : "Screenshot (PNG)"), size);
+        var size = Fact("layers", T("Größe", "Size"), item.Size);
+        var facts = Ui.Stack(0, Rule(), Fact(item.IsVideo ? "play" : "image", T("Typ", "Type"), item.IsVideo ? "Video (MP4)" : "Screenshot (PNG)"), size);
         TextBlock? length = null, zooms = null;
         if (item.IsVideo)
         {
-            var duration = Fact("clock", "Dauer", "…");
+            var duration = Fact("clock", T("Dauer", "Duration"), "…");
             length = (TextBlock)duration.Children[2];
             facts.Children.Add(duration);
-            var project = Fact("zoom-in", "Bearbeitung", "…");
+            var project = Fact("zoom-in", T("Bearbeitung", "Edits"), "…");
             zooms = (TextBlock)project.Children[2];
             facts.Children.Add(project);
         }
-        facts.Children.Add(Fact("calendar", "Erstellt", When(item.Created)));
+        facts.Children.Add(Fact("calendar", T("Erstellt", "Created"), When(item.Created)));
 
         if (!item.IsVideo)
         {
@@ -266,7 +266,8 @@ internal sealed partial class StudioWindow
             {
                 var project = VideoProjects.Read(item.Path);
                 int clicks = project.Activity.Count(a => a.Kind == InputKind.Click);
-                zooms!.Text = $"{project.Zooms.Length} {(project.Zooms.Length == 1 ? "Zoom" : "Zooms")} · {clicks} {(clicks == 1 ? "Klick" : "Klicks")}";
+                zooms!.Text = (project.Zooms.Length == 1 ? T("1 Zoom", "1 zoom") : F("{0} Zooms", "{0} zooms", project.Zooms.Length)) + " · " +
+                    (clicks == 1 ? T("1 Klick", "1 click") : F("{0} Klicks", "{0} clicks", clicks));
             }
             catch (Exception error) when (error is IOException or InvalidDataException or System.Text.Json.JsonException or ArgumentException)
             { zooms!.Text = "–"; }
@@ -288,9 +289,9 @@ internal sealed partial class StudioWindow
         var content = Ui.Stack(16, preview, name, actions, facts);
         if (close is not null)
         {
-            var back = Ui.IconButton("Zurück zu den Aufnahmeeinstellungen", "x", close);
+            var back = Ui.IconButton(T("Zurück zu den Aufnahmeeinstellungen", "Back to the capture settings"), "x", close);
             back.Themed("MatButton.Icon");
-            var heading = Ui.Columns("*,Auto", Ui.Text("Aufnahme", 15, weight: FontWeight.SemiBold), back);
+            var heading = Ui.Columns("*,Auto", Ui.Text(T("Aufnahme", "Capture"), 15, weight: FontWeight.SemiBold), back);
             content.Children.Insert(0, heading);
         }
         content.Margin = new Thickness(20, 22, 22, 22);
@@ -312,8 +313,8 @@ internal sealed partial class StudioWindow
         return row;
     }
 
-    private static string When(DateTime time) => time.Date == DateTime.Today ? $"Heute, {time:t}" :
-        time.Date == DateTime.Today.AddDays(-1) ? $"Gestern, {time:t}" : time.ToString("g");
+    private static string When(DateTime time) => time.Date == DateTime.Today ? F("Heute, {0:t}", "Today, {0:t}", time) :
+        time.Date == DateTime.Today.AddDays(-1) ? F("Gestern, {0:t}", "Yesterday, {0:t}", time) : time.ToString("g");
 
     private MediaCommands EditorCommands() => new(UploadFromEditorAsync, async (owner, path) =>
     {
@@ -340,7 +341,7 @@ internal sealed partial class StudioWindow
         {
             await DeleteFileAsync(current);
             if (studioSelection == opened) studioSelection = null;
-            ShowMessage("Aufnahme gelöscht.");
+            ShowMessage(T("Aufnahme gelöscht.", "Capture deleted."));
             return;
         }
         selectedPath = current;
@@ -365,13 +366,13 @@ internal sealed partial class StudioWindow
         MediaLibrary.Delete(item.Path);
         if (selectedPath == item.Path) selectedPath = neighbour?.Path;
         if (studioSelection == item.Path) studioSelection = null;
-        ShowMessage("Aufnahme gelöscht.");
+        ShowMessage(T("Aufnahme gelöscht.", "Capture deleted."));
     }
 
     private async Task ExportAsync(MediaItem item)
     {
         var path = MediaLibrary.RequireItem(item.Path);
-        var destination = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions { Title = "Aufnahme exportieren",
+        var destination = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions { Title = T("Aufnahme exportieren", "Export capture"),
             SuggestedFileName = Path.GetFileName(path), FileTypeChoices = [new FilePickerFileType(item.IsVideo ? "MP4" : "PNG") { Patterns = [item.IsVideo ? "*.mp4" : "*.png"] }] });
         if (destination == null) return;
         var local = destination.TryGetLocalPath();
@@ -383,14 +384,14 @@ internal sealed partial class StudioWindow
             if (target.CanSeek) target.SetLength(0);
             await source.CopyToAsync(target);
         }
-        ShowMessage("Aufnahme exportiert.");
+        ShowMessage(T("Aufnahme exportiert.", "Capture exported."));
     }
 
     private async Task CopyImageAsync(MediaItem item)
     {
-        if (Clipboard == null) throw new InvalidOperationException("Zwischenablage nicht verfügbar.");
+        if (Clipboard == null) throw new InvalidOperationException(T("Zwischenablage nicht verfügbar.", "Clipboard not available."));
         await ImageOutput.CopyAsync(Clipboard, await File.ReadAllBytesAsync(MediaLibrary.RequireItem(item.Path), lifetime.Token));
-        ShowMessage("Screenshot kopiert.");
+        ShowMessage(T("Screenshot kopiert.", "Screenshot copied."));
     }
 
     private async Task UploadItemAsync(MediaItem item) => await UploadFromEditorAsync(this, MediaLibrary.RequireItem(item.Path));

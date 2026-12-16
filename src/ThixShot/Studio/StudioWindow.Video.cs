@@ -24,7 +24,7 @@ internal sealed partial class StudioWindow
             if (autoZoom) zooms = AutoZoom.Build(activity, media.DurationSeconds);
         }
         VideoProjects.Save(path, VideoProjects.Read(path), new VideoEdit(zooms, activity, ShowClicks: true), newRecording: true);
-        ShowMessage("Video gespeichert. Zooms und Klicks lassen sich unter „Video bearbeiten“ in der Mediathek ändern.");
+        ShowMessage(T("Video gespeichert. Zooms und Klicks lassen sich unter „Video bearbeiten“ in der Mediathek ändern.", "Video saved. You can change zooms and clicks with “Edit video” in the Library."));
     }
 
     // What the demo clip shows: a click at the lower right, typing there, then a click at the upper left.
@@ -58,7 +58,7 @@ internal sealed partial class StudioWindow
         var project = VideoProjects.Read(path);
         var info = await VideoEditService.InspectAsync(path, lifetime.Token);
         if (!double.IsFinite(info.DurationSeconds) || info.DurationSeconds <= 0 || info.Width <= 0 || info.Height <= 0)
-            throw new InvalidDataException("Die Aufnahme enthält keine lesbare Videospur.");
+            throw new InvalidDataException(T("Die Aufnahme enthält keine lesbare Videospur.", "The capture has no readable video track."));
         var editor = new VideoEditorWindow(path, info, project, EditorCommands());
         await editor.ShowDialog(this);
         await FinishEditorAsync(item.Path, editor.ItemPath, editor.DeleteRequested);
@@ -76,9 +76,9 @@ internal sealed partial class StudioWindow
     {
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         var progressBar = new ProgressBar { Minimum = 0, Maximum = 1, IsIndeterminate = true, Height = 8 }.Themed("MatProgress");
-        var panel = Ui.Stack(12, Ui.Text("Video wird vorbereitet", 18), Ui.Text(Path.GetFileName(path), 13, Ui.Muted), progressBar);
-        var dialog = Dialog("Zooms rendern", panel);
-        panel.Children.Add(Ui.Button("Abbrechen", null, dialog.Close));
+        var panel = Ui.Stack(12, Ui.Text(T("Video wird vorbereitet", "Preparing video"), 18), Ui.Text(Path.GetFileName(path), 13, Ui.Muted), progressBar);
+        var dialog = Dialog(T("Zooms rendern", "Rendering zooms"), panel);
+        panel.Children.Add(Ui.Button(T("Abbrechen", "Cancel"), null, dialog.Close));
         var work = VideoProjects.PlaybackPathAsync(path, new Progress<double>(value =>
         { progressBar.IsIndeterminate = false; progressBar.Value = value; }), cancel.Token);
         if (work.IsCompleted) return await work;

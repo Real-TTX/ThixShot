@@ -15,15 +15,16 @@ namespace ThixShot.Editor;
 
 internal sealed partial class EditorWindow : MatWindow
 {
-    private static readonly (MarkTool Tool, string Label, string Icon, Key Key, string Hint)[] ToolSet =
+    // a property, not a field: the labels follow the language in force (a field kept the language of its first use in the process)
+    private static (MarkTool Tool, string Label, string Icon, Key Key, string Hint)[] ToolSet =>
     [
-        (MarkTool.Highlight, "Markieren", "highlight", Key.M, "Bereich zum Hervorheben aufziehen."),
-        (MarkTool.Arrow, "Pfeil", "arrow", Key.A, "Vom Anfang zur Pfeilspitze ziehen."),
-        (MarkTool.Rectangle, "Rahmen", "rectangle", Key.R, "Rahmen um einen Bereich ziehen."),
-        (MarkTool.Pen, "Freihand", "edit", Key.P, "Mit gedrückter Maustaste zeichnen."),
-        (MarkTool.Text, "Text", "type", Key.T, "Ins Bild klicken, um Text zu platzieren."),
-        (MarkTool.Crop, "Ausschneiden", "crop", Key.X, "Bereich aufziehen und zum Zuschneiden loslassen."),
-        (MarkTool.Pan, "Verschieben", "pan", Key.H, "Vergrößerten Bildausschnitt mit der Maus verschieben.")
+        (MarkTool.Highlight, T("Markieren", "Highlight"), "highlight", Key.M, T("Bereich zum Hervorheben aufziehen.", "Drag over an area to highlight it.")),
+        (MarkTool.Arrow, T("Pfeil", "Arrow"), "arrow", Key.A, T("Vom Anfang zur Pfeilspitze ziehen.", "Drag from the start to the arrowhead.")),
+        (MarkTool.Rectangle, T("Rahmen", "Rectangle"), "rectangle", Key.R, T("Rahmen um einen Bereich ziehen.", "Drag a rectangle around an area.")),
+        (MarkTool.Pen, T("Freihand", "Pen"), "edit", Key.P, T("Mit gedrückter Maustaste zeichnen.", "Hold down the mouse button to draw.")),
+        (MarkTool.Text, T("Text", "Text"), "type", Key.T, T("Ins Bild klicken, um Text zu platzieren.", "Click in the image to place text.")),
+        (MarkTool.Crop, T("Ausschneiden", "Crop"), "crop", Key.X, T("Bereich aufziehen und zum Zuschneiden loslassen.", "Drag over an area and release to crop.")),
+        (MarkTool.Pan, T("Verschieben", "Pan"), "pan", Key.H, T("Vergrößerten Bildausschnitt mit der Maus verschieben.", "Move the zoomed-in view with the mouse."))
     ];
 
     private readonly ImageDocument document;
@@ -37,7 +38,7 @@ internal sealed partial class EditorWindow : MatWindow
     private readonly StackPanel colorProperties = Ui.Stack(7);
     private readonly StackPanel strokeProperties = Ui.Stack(7);
     private readonly StackPanel textProperties = Ui.Stack(7);
-    private readonly TextBox textInput = new() { Watermark = "Beschriftung", AcceptsReturn = true, MaxLength = 2000,
+    private readonly TextBox textInput = new() { Watermark = T("Beschriftung", "Caption"), AcceptsReturn = true, MaxLength = 2000,
         MinHeight = 50, MaxHeight = 92, TextWrapping = TextWrapping.Wrap };
     private readonly Dictionary<SKColor, Button> colorChips = [];
     private readonly Button applyText;
@@ -70,24 +71,24 @@ internal sealed partial class EditorWindow : MatWindow
         document = new ImageDocument(source);
         surface = new ImageSurface(document);
         textSize = Math.Clamp(document.Original.Height / 30f, 14, 48);
-        Title = itemPath is not null ? $"{Path.GetFileNameWithoutExtension(itemPath)} · Screenshot bearbeiten · ThixShot" :
-            sample ? "Beispielbild bearbeiten · ThixShot" : "Screenshot bearbeiten · ThixShot";
+        Title = itemPath is not null ? F("{0} · Screenshot bearbeiten · ThixShot", "{0} · Edit screenshot · ThixShot", Path.GetFileNameWithoutExtension(itemPath)) :
+            sample ? T("Beispielbild bearbeiten · ThixShot", "Edit sample image · ThixShot") : T("Screenshot bearbeiten · ThixShot", "Edit screenshot · ThixShot");
         Width = 1110; Height = 740; MinWidth = 790; MinHeight = 530;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ClosingBehavior = WindowClosingBehavior.OwnerWindowOnly;
         UseOwnTitleBar();
         var logo = Ui.Asset("Mark.png");
-        var title = TitleBar(sample ? "Beispielbild bearbeiten" : "Screenshot bearbeiten", logo,
+        var title = TitleBar(sample ? T("Beispielbild bearbeiten", "Edit sample image") : T("Screenshot bearbeiten", "Edit screenshot"), logo,
             itemPath is null ? null : CaptureName.Box(Path.GetFileNameWithoutExtension(itemPath), RenameAsync, () => surface.Focus()));
-        undo = Ui.Button("Zurücknehmen", "undo", Undo, "flat");
-        redo = IconAction("Wiederholen", "redo", Redo, Shortcut("Umschalt+Z"));
-        ToolTip.SetTip(undo, $"Zurücknehmen ({Shortcut("Z")})");
-        applyText = Ui.Button("Text übernehmen", "check", CommitText);
+        undo = Ui.Button(T("Zurücknehmen", "Undo"), "undo", Undo, "flat");
+        redo = IconAction(T("Wiederholen", "Redo"), "redo", Redo, Shortcut(T("Umschalt+Z", "Shift+Z")));
+        ToolTip.SetTip(undo, F("Zurücknehmen ({0})", "Undo ({0})", Shortcut("Z")));
+        applyText = Ui.Button(T("Text übernehmen", "Apply text"), "check", CommitText);
         var panel = CreateInspector();
         var workspace = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
-        var zoomControls = Ui.Row(2, IconAction("Verkleinern", "minus", () => StepZoom(-1)), zoom,
-            IconAction("Vergrößern", "plus", () => StepZoom(1)), Divider(),
-            Ui.Button("Einpassen", null, surface.Fit, "flat"), Ui.Button("100 %", null, () => surface.ZoomTo(100), "flat"));
+        var zoomControls = Ui.Row(2, IconAction(T("Verkleinern", "Zoom out"), "minus", () => StepZoom(-1)), zoom,
+            IconAction(T("Vergrößern", "Zoom in"), "plus", () => StepZoom(1)), Divider(),
+            Ui.Button(T("Einpassen", "Fit"), null, surface.Fit, "flat"), Ui.Button(T("100 %", "100%"), null, () => surface.ZoomTo(100), "flat"));
         zoom.Width = 49; zoom.TextAlignment = TextAlignment.Center;
         zoomControls.HorizontalAlignment = HorizontalAlignment.Right;
         var toolbar = Strip(Ui.Columns("Auto,*", Ui.Row(2, undo, redo), zoomControls), new Thickness(14, 8), false);
@@ -98,8 +99,8 @@ internal sealed partial class EditorWindow : MatWindow
         Grid.SetRow(canvas, 1); Grid.SetRow(hints, 2);
         workspace.Children.Add(toolbar); workspace.Children.Add(canvas); workspace.Children.Add(hints);
         var content = Ui.Columns($"{PanelWidth},*", panel, workspace);
-        var footer = Strip(itemPath is null ? Ui.Row(8, Ui.Button("In Mediathek speichern", "save", SaveLibrary, "primary"),
-            Ui.Button("Kopieren", "copy", () => _ = CopyAsync()), Ui.Button("PNG exportieren", "download", () => _ = ExportAsync())) :
+        var footer = Strip(itemPath is null ? Ui.Row(8, Ui.Button(T("In Mediathek speichern", "Save to Library"), "save", SaveLibrary, "primary"),
+            Ui.Button(T("Kopieren", "Copy"), "copy", () => _ = CopyAsync()), Ui.Button(T("PNG exportieren", "Export PNG"), "download", () => _ = ExportAsync())) :
             ItemActions(), new Thickness(20, 12), true);
         var root = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
         Grid.SetRow(content, 1); Grid.SetRow(footer, 2);
@@ -129,7 +130,7 @@ internal sealed partial class EditorWindow : MatWindow
             if (outputBusy) { args.Cancel = true; return; }
             if (!HasChanges) return;
             args.Cancel = true;
-            closePrompt.Request(this, "Der Screenshot enthält ungespeicherte Bearbeitungen.",
+            closePrompt.Request(this, T("Der Screenshot enthält ungespeicherte Bearbeitungen.", "The screenshot has unsaved edits."),
                 itemPath is null ? SaveLibrary : () => SaveItem(close: true), () => { canClose = true; Close(); });
         };
         Closed += (_, _) => { surface.Dispose(); document.Dispose(); logo.Dispose(); };
@@ -158,8 +159,8 @@ internal sealed partial class EditorWindow : MatWindow
             tools.Children.Add(button);
         }
         var colors = Ui.Row(3);
-        foreach (var (label, hex) in new[] { ("Gold", "#FFB729"), ("Koralle", "#EC5963"), ("Blau", "#367CE5"),
-            ("Grün", "#34AA76"), ("Schwarz", "#262833"), ("Weiß", "#FFFFFF") })
+        foreach (var (label, hex) in new[] { (T("Gold", "Gold"), "#FFB729"), (T("Koralle", "Coral"), "#EC5963"), (T("Blau", "Blue"), "#367CE5"),
+            (T("Grün", "Green"), "#34AA76"), (T("Schwarz", "Black"), "#262833"), (T("Weiß", "White"), "#FFFFFF") })
         {
             var color = SKColor.Parse(hex);
             var swatch = new Border { Width = 16, Height = 16, CornerRadius = new CornerRadius(8),
@@ -172,23 +173,23 @@ internal sealed partial class EditorWindow : MatWindow
             colorChips.Add(color, button);
             colors.Children.Add(button);
         }
-        colorProperties.Children.Add(FieldLabel("Farbe"));
+        colorProperties.Children.Add(FieldLabel(T("Farbe", "Color")));
         colorProperties.Children.Add(colors);
         surface.StrokeWidth = MathF.Round(surface.StrokeWidth);
         var width = new NumericUpDown { Value = (decimal)surface.StrokeWidth, Minimum = 1, Maximum = 64, Increment = 1,
             FormatString = "0 'px'", HorizontalAlignment = HorizontalAlignment.Stretch };
         width.ValueChanged += (_, _) => surface.StrokeWidth = (float)(width.Value ?? 1);
-        strokeProperties.Children.Add(FieldLabel("Strichstärke"));
+        strokeProperties.Children.Add(FieldLabel(T("Strichstärke", "Stroke width")));
         strokeProperties.Children.Add(width);
         var size = new NumericUpDown { Value = (decimal)Math.Round(textSize), Minimum = 6, Maximum = 200, Increment = 2, FormatString = "0 'px'",
             HorizontalAlignment = HorizontalAlignment.Stretch };
         size.ValueChanged += (_, _) => { textSize = (float)(size.Value ?? 14); PreviewText(); };
-        textProperties.Children.Add(FieldLabel("Schriftgröße")); textProperties.Children.Add(size);
+        textProperties.Children.Add(FieldLabel(T("Schriftgröße", "Font size"))); textProperties.Children.Add(size);
         textProperties.Children.Add(textInput); textProperties.Children.Add(applyText);
-        AutomationProperties.SetName(textInput, "Beschriftung");
-        AutomationProperties.SetName(width, "Strichstärke"); AutomationProperties.SetName(size, "Schriftgröße");
+        AutomationProperties.SetName(textInput, T("Beschriftung", "Caption"));
+        AutomationProperties.SetName(width, T("Strichstärke", "Stroke width")); AutomationProperties.SetName(size, T("Schriftgröße", "Font size"));
         SetColor(surface.MarkColor);
-        return ToolPanel(Ui.Stack(14, Ui.Text("Werkzeuge", 15, weight: FontWeight.SemiBold), tools, Rule(),
+        return ToolPanel(Ui.Stack(14, Ui.Text(T("Werkzeuge", "Tools"), 15, weight: FontWeight.SemiBold), tools, Rule(),
             colorProperties, strokeProperties, textProperties));
     }
 
@@ -252,8 +253,8 @@ internal sealed partial class EditorWindow : MatWindow
     {
         var box = surface.CropPreview ?? document.Visible;
         dimensions.Text = $"{box.Width} × {box.Height} px";
-        zoom.Text = $"{surface.ZoomPercent:0.#} %";
-        hint.Text = surface.CropPreview.HasValue ? "Auswahl zum Zuschneiden" : ToolSet.First(item => item.Tool == surface.Tool).Hint;
+        zoom.Text = F("{0:0.#} %", "{0:0.#}%", surface.ZoomPercent);
+        hint.Text = surface.CropPreview.HasValue ? T("Auswahl zum Zuschneiden", "Selection to crop") : ToolSet.First(item => item.Tool == surface.Tool).Hint;
     }
 
     private void Undo() { CommitText(); ImageEditor.Undo(document); Refresh(); }

@@ -29,16 +29,16 @@ internal sealed partial class StudioWindow
         if (CloudService.IsConnected)
         {
             state.Children.Add(PageCard(new MatFacts { Facts = [
-                new("Cloud", CloudService.ServerUrl), new("Dieses Gerät", Environment.MachineName), new("Ablage", "MatDrive / ThixShot")] }));
-            state.Children.Add(Copy("Wähle in der Mediathek die Aufnahme, die du in MatCloud sichern möchtest."));
-            state.Children.Add(Ui.Row(8, Ui.Button("Gerät trennen", null, () => Run(async () =>
-            { await CloudService.DisconnectAsync(); ShowMessage("Cloud-Verbindung getrennt."); }))));
+                new("Cloud", CloudService.ServerUrl), new(T("Dieses Gerät", "This device"), Environment.MachineName), new(T("Ablage", "Location"), "MatDrive / ThixShot")] }));
+            state.Children.Add(Copy(T("Wähle in der Mediathek die Aufnahme, die du in MatCloud sichern möchtest.", "Choose the capture you want to save to MatCloud in the library.")));
+            state.Children.Add(Ui.Row(8, Ui.Button(T("Gerät trennen", "Disconnect device"), null, () => Run(async () =>
+            { await CloudService.DisconnectAsync(); ShowMessage(T("Cloud-Verbindung getrennt.", "Disconnected from the cloud.")); }))));
             return state;
         }
         var address = new TextBox { Watermark = "https://cloud.example.com", MinWidth = 300 };
-        state.Children.Add(new MatFormField { Label = "Adresse deiner MatCloud", Content = address,
-            Hint = "Verbinde dieses Gerät mit deinem Konto, um ausgewählte Aufnahmen in MatDrive zu sichern." });
-        state.Children.Add(Ui.Row(8, Ui.Button("Im Browser anmelden", "cloud", () => Run(() => ConnectCloudAsync(address.Text)), "primary")));
+        state.Children.Add(new MatFormField { Label = T("Adresse deiner MatCloud", "Address of your MatCloud"), Content = address,
+            Hint = T("Verbinde dieses Gerät mit deinem Konto, um ausgewählte Aufnahmen in MatDrive zu sichern.", "Connect this device to your account to save selected captures to MatDrive.") });
+        state.Children.Add(Ui.Row(8, Ui.Button(T("Im Browser anmelden", "Sign in in the browser"), "cloud", () => Run(() => ConnectCloudAsync(address.Text)), "primary")));
         return state;
     }
 
@@ -46,16 +46,16 @@ internal sealed partial class StudioWindow
     {
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         var address = new TextBox { Text = initialAddress, Watermark = "https://cloud.example.com" };
-        var field = new MatFormField { Label = "Adresse deiner MatCloud", Content = address };
-        var feedback = Copy("Gib die Adresse deiner MatCloud-Instanz ein.");
+        var field = new MatFormField { Label = T("Adresse deiner MatCloud", "Address of your MatCloud"), Content = address };
+        var feedback = Copy(T("Gib die Adresse deiner MatCloud-Instanz ein.", "Enter the address of your MatCloud instance."));
         var code = new SelectableTextBlock { FontSize = MatTokens.Type.Fs2xl, FontWeight = FontWeight.SemiBold, LetterSpacing = 3 }
             .Use(TextBlock.FontFamilyProperty, "Mat.Mono").Use(TextBlock.ForegroundProperty, "Mat.AccentText");
-        var codePanel = PageCard(Ui.Stack(8, Copy("Dein Code"), code));
+        var codePanel = PageCard(Ui.Stack(8, Copy(T("Dein Code", "Your code")), code));
         codePanel.IsVisible = false;
-        var body = Ui.Stack(12, new TextBlock { Text = "Gerät verbinden" }.Themed("MatText.SectionTitle"), field, feedback, codePanel);
-        var dialog = Dialog("MatCloud · Gerät verbinden", body);
-        var start = new Button { Content = "Im Browser anmelden" }.Themed("MatButton.Primary");
-        var cancelButton = Ui.Button("Abbrechen", null, dialog.Close);
+        var body = Ui.Stack(12, new TextBlock { Text = T("Gerät verbinden", "Connect device") }.Themed("MatText.SectionTitle"), field, feedback, codePanel);
+        var dialog = Dialog(T("MatCloud · Gerät verbinden", "MatCloud · Connect device"), body);
+        var start = new Button { Content = T("Im Browser anmelden", "Sign in in the browser") }.Themed("MatButton.Primary");
+        var cancelButton = Ui.Button(T("Abbrechen", "Cancel"), null, dialog.Close);
         body.Children.Add(Ui.Row(8, start, cancelButton));
         Task? connecting = null;
         async Task BeginPairing()
@@ -67,10 +67,10 @@ internal sealed partial class StudioWindow
                 {
                     if (cancel.IsCancellationRequested) return;
                     code.Text = pairCode; codePanel.IsVisible = true;
-                    feedback.Text = "Bestätige diesen Code in deinem Browser.";
-                    try { OpenBrowser(uri); } catch { feedback.Text = $"Öffne {uri} im Browser und bestätige den Code."; }
+                    feedback.Text = T("Bestätige diesen Code in deinem Browser.", "Confirm this code in your browser.");
+                    try { OpenBrowser(uri); } catch { feedback.Text = F("Öffne {0} im Browser und bestätige den Code.", "Open {0} in your browser and confirm the code.", uri); }
                 }), cancel.Token);
-            try { await connecting; if (dialog.IsVisible) dialog.Close(); ShowMessage("Dieses Gerät ist mit MatCloud verbunden."); }
+            try { await connecting; if (dialog.IsVisible) dialog.Close(); ShowMessage(T("Dieses Gerät ist mit MatCloud verbunden.", "This device is connected to MatCloud.")); }
             catch (OperationCanceledException) when (cancel.IsCancellationRequested) { }
             catch (Exception ex) { feedback.Text = ex.Message; codePanel.IsVisible = false; }
             finally { start.IsEnabled = true; address.IsEnabled = true; }
@@ -87,63 +87,65 @@ internal sealed partial class StudioWindow
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         var bar = new ProgressBar { Maximum = 1, Height = 8, IsIndeterminate = true };
         var label = Copy(Path.GetFileName(path));
-        var body = Ui.Stack(13, new TextBlock { Text = "In MatCloud sichern" }.Themed("MatText.SectionTitle"), label, bar);
+        var body = Ui.Stack(13, new TextBlock { Text = T("In MatCloud sichern", "Save to MatCloud") }.Themed("MatText.SectionTitle"), label, bar);
         var dialog = Dialog("MatCloud · Upload", body);
-        body.Children.Add(Ui.Button("Abbrechen", null, dialog.Close));
+        body.Children.Add(Ui.Button(T("Abbrechen", "Cancel"), null, dialog.Close));
         dialog.Closed += (_, _) => cancel.Cancel();
         var open = dialog.ShowDialog(owner ?? this);
         try
         {
             var progress = new Progress<double>(value => { bar.IsIndeterminate = false; bar.Value = value; });
             await CloudService.UploadAsync(path, progress, cancel.Token);
-            ShowMessage("In MatDrive im Ordner ThixShot gesichert.");
+            ShowMessage(T("In MatDrive im Ordner ThixShot gesichert.", "Saved to the ThixShot folder in MatDrive."));
         }
         finally { if (dialog.IsVisible) dialog.Close(); await open; }
     }
 
     private Control SettingsPage()
     {
-        var automatic = SettingSwitch("Bei der Anmeldung starten", AutostartService.IsEnabled(), AutostartService.SetEnabled);
+        var automatic = SettingSwitch(T("Bei der Anmeldung starten", "Start at sign-in"), AutostartService.IsEnabled(), AutostartService.SetEnabled);
         // "Anwendung ins Tray minimieren" (TrayBehavior: its description says what it does on this system; the tray icon follows at once)
         var tray = SettingSwitch(TrayBehavior.Title, TrayBehavior.MinimizeToTray, value => SettingsService.Update(settings => settings with { MinimizeToTray = value }));
-        var appearance = Ui.Choices(["Wie das System", "Hell", "Dunkel"], (int)StudioAppearance.Current,
+        var appearance = Ui.Choices([T("Wie das System", "Like the system"), T("Hell", "Light"), T("Dunkel", "Dark")], (int)StudioAppearance.Current,
             i => Run(() => { StudioAppearance.Change((MatAppearance)i); return Task.CompletedTask; }));
         appearance.MinWidth = 170;
-        AutomationProperties.SetName(appearance, "Erscheinungsbild");
+        AutomationProperties.SetName(appearance, T("Erscheinungsbild", "Appearance"));
         // "Sprache": kept in the settings, in force after a restart ("Jetzt neu starten" starts ThixShot again)
         var language = new MatLanguageRow { ShowLine = false };
         language.Show(SettingsService.Get().Language);
         language.LanguageChanged += (_, value) => SettingsService.Update(settings => settings with { Language = value });
         language.RestartRequested += (_, _) => (Application.Current as App)?.Restart();
-        var system = Ui.Stack(0, new MatSettingRow { Title = "Bei der Anmeldung starten",
+        var system = Ui.Stack(0, new MatSettingRow { Title = T("Bei der Anmeldung starten", "Start at sign-in"),
             Description = OperatingSystem.IsMacOS()
-                ? "ThixShot startet mit deiner Anmeldung in der Menüleiste – ohne „Anwendung ins Tray minimieren“ mit dem Aufnahmestudio."
-                : "ThixShot startet mit deiner Anmeldung im Infobereich der Taskleiste – ohne „Anwendung ins Tray minimieren“ mit dem Aufnahmestudio.",
+                ? T("ThixShot startet mit deiner Anmeldung in der Menüleiste – ohne „Anwendung ins Tray minimieren“ mit dem Aufnahmestudio.",
+                    "ThixShot starts in the menu bar when you sign in, or with the capture studio when “Minimize to tray” is off.")
+                : T("ThixShot startet mit deiner Anmeldung im Infobereich der Taskleiste – ohne „Anwendung ins Tray minimieren“ mit dem Aufnahmestudio.",
+                    "ThixShot starts in the notification area of the taskbar when you sign in, or with the capture studio when “Minimize to tray” is off."),
             Content = automatic },
             new MatSettingRow { Title = TrayBehavior.Title, Description = TrayBehavior.Description, Content = tray },
-            new MatSettingRow { Title = "Erscheinungsbild", Content = appearance }, language);
-        var autoUpdate = SettingSwitch("Updates automatisch installieren", UpdateService.AutoUpdate, value => UpdateService.AutoUpdate = value);
+            new MatSettingRow { Title = T("Erscheinungsbild", "Appearance"), Content = appearance }, language);
+        var autoUpdate = SettingSwitch(T("Updates automatisch installieren", "Install updates automatically"), UpdateService.AutoUpdate, value => UpdateService.AutoUpdate = value);
         autoUpdate.IsEnabled = UpdateService.CanUpdate;
-        var check = Ui.Button("Nach Updates suchen", "download", () => Run(async () =>
+        var check = Ui.Button(T("Nach Updates suchen", "Check for updates"), "download", () => Run(async () =>
         {
             pendingVersion = await UpdateService.CheckAsync(lifetime.Token);
-            ShowMessage(pendingVersion == null ? "ThixShot ist aktuell." : $"Update {pendingVersion} verfügbar.");
+            ShowMessage(pendingVersion == null ? T("ThixShot ist aktuell.", "ThixShot is up to date.") : F("Update {0} verfügbar.", "Update {0} available.", pendingVersion));
         }));
         check.IsEnabled = UpdateService.CanUpdate;
-        var update = Ui.Stack(0, new MatSettingRow { Title = "Updates automatisch installieren", Content = autoUpdate,
-            Description = "Lädt neue Versionen im Leerlauf. ThixShot startet nach der Installation neu." });
+        var update = Ui.Stack(0, new MatSettingRow { Title = T("Updates automatisch installieren", "Install updates automatically"), Content = autoUpdate,
+            Description = T("Lädt neue Versionen im Leerlauf. ThixShot startet nach der Installation neu.", "Downloads new versions while idle. ThixShot restarts after the installation.") });
         var buttons = Ui.Row(8);
-        if (pendingVersion != null) buttons.Children.Add(Ui.Button($"{pendingVersion} installieren", "download", () => Run(InstallUpdateAsync), "primary"));
+        if (pendingVersion != null) buttons.Children.Add(Ui.Button(F("{0} installieren", "Install {0}", pendingVersion), "download", () => Run(InstallUpdateAsync), "primary"));
         buttons.Children.Add(check);
-        update.Children.Add(new MatSettingRow { Title = "Installierte Version", Description = UpdateService.CanUpdate ?
-            UpdateService.DisplayVersion : $"{UpdateService.DisplayVersion} · Updates sind im Release- und Nightly-Kanal verfügbar.",
+        update.Children.Add(new MatSettingRow { Title = T("Installierte Version", "Installed version"), Description = UpdateService.CanUpdate ?
+            UpdateService.DisplayVersion : F("{0} · Updates sind im Release- und Nightly-Kanal verfügbar.", "{0} · Updates are available in the release and nightly channels.", UpdateService.DisplayVersion),
             Content = buttons, BorderThickness = new Thickness(0) });
-        var tabs = new TabControl { ItemsSource = new[] { new TabItem { Header = "Allgemein", Content = system },
+        var tabs = new TabControl { ItemsSource = new[] { new TabItem { Header = T("Allgemein", "General"), Content = system },
             new TabItem { Header = "Updates", Content = update } }, SelectedIndex = settingsTab };
         tabs.SelectionChanged += (_, _) => { if (tabs.SelectedIndex >= 0) settingsTab = tabs.SelectedIndex; };
         var settings = new Grid { ColumnDefinitions =
             { new ColumnDefinition(GridLength.Star) { MaxWidth = 820 }, new ColumnDefinition(GridLength.Auto) } };
-        settings.Children.Add(Ui.Stack(12, PageTitle("Einstellungen"), tabs));
+        settings.Children.Add(Ui.Stack(12, PageTitle(T("Einstellungen", "Settings")), tabs));
         return settings;
     }
     private ToggleSwitch SettingSwitch(string name, bool value, Action<bool> apply)
@@ -169,7 +171,7 @@ internal sealed partial class StudioWindow
     }
     private async Task InstallUpdateAsync()
     {
-        ShowMessage("Update wird geladen und geprüft …");
+        ShowMessage(T("Update wird geladen und geprüft …", "Downloading and checking the update…"));
         await UpdateService.InstallAsync(lifetime.Token);
         allowClose = true; Close();
     }
@@ -183,19 +185,19 @@ internal sealed partial class StudioWindow
         suffix[!Avalonia.Controls.Documents.Run.ForegroundProperty] = name.GetResourceObservable("Mat.AccentText").ToBinding();
         name.Inlines.Add(suffix);
         var brand = Ui.Row(18, mark, Ui.Stack(4, name,
-            Copy("Screenshot- und Aufnahmestudio für Windows und macOS."),
+            Copy(T("Screenshot- und Aufnahmestudio für Windows und macOS.", "Screenshot and capture studio for Windows and macOS.")),
             new SelectableTextBlock { Text = MatVersion.Format(UpdateService.DisplayVersion, UpdateService.Channel) }));
         var updates = Ui.Button("Updates", "download", () => { settingsTab = 1; Navigate("Einstellungen"); });
         var updateStatus = new Border { Padding = new Thickness(14,12), Child = Ui.Columns("*,Auto",
-            Ui.Stack(2, new TextBlock { Text = "Softwareupdates", FontWeight = FontWeight.SemiBold },
-                Copy(pendingVersion is not null ? $"Version {pendingVersion} verfügbar." : UpdateService.CanUpdate ?
-                    "Nach einer neuen Version suchen." : $"Build-Kanal {UpdateService.Channel}")), updates) }
+            Ui.Stack(2, new TextBlock { Text = T("Softwareupdates", "Software updates"), FontWeight = FontWeight.SemiBold },
+                Copy(pendingVersion is not null ? F("Version {0} verfügbar.", "Version {0} available.", pendingVersion) : UpdateService.CanUpdate ?
+                    T("Nach einer neuen Version suchen.", "Check for a new version.") : F("Build-Kanal {0}", "Build channel {0}", UpdateService.Channel))), updates) }
             .Use(Border.BackgroundProperty, "Mat.Surface2").Use(Border.CornerRadiusProperty, "Mat.RadiusLg");
         var facts = new MatFacts { LabelWidth = 90, Facts = [new("Build", UpdateService.DisplayVersion, true),
-            new("System", System.Runtime.InteropServices.RuntimeInformation.OSDescription), new("Daten", MediaLibrary.Folder)] };
-        var info = PageCard(Ui.Stack(18, brand, updateStatus, facts, Copy("© Matthias Schmoldt. Gestaltung und Symbole von MatDesign.")), 24);
-        var pageContent = Ui.Stack(18, PageTitle("Über ThixShot"), info,
-            Ui.Row(8, Ui.Button("Projekt auf GitHub", "code", () => OpenBrowser(new Uri("https://github.com/Real-TTX/ThixShot"))),
+            new("System", System.Runtime.InteropServices.RuntimeInformation.OSDescription), new(T("Daten", "Data"), MediaLibrary.Folder)] };
+        var info = PageCard(Ui.Stack(18, brand, updateStatus, facts, Copy(T("© Matthias Schmoldt. Gestaltung und Symbole von MatDesign.", "© Matthias Schmoldt. Design and icons by MatDesign."))), 24);
+        var pageContent = Ui.Stack(18, PageTitle(T("Über ThixShot", "About ThixShot")), info,
+            Ui.Row(8, Ui.Button(T("Projekt auf GitHub", "Project on GitHub"), "code", () => OpenBrowser(new Uri("https://github.com/Real-TTX/ThixShot"))),
                 Ui.Button("ThixApps.de", "arrow", () => OpenBrowser(new Uri("https://thixapps.de")))));
         pageContent.MaxWidth = 640;
         pageContent.HorizontalAlignment = HorizontalAlignment.Left;

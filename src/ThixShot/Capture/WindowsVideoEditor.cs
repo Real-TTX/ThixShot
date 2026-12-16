@@ -121,7 +121,7 @@ internal static class WindowsVideoEditor
                 ulong dimensions = format.GetUInt64(MediaTypeAttributeKeys.FrameSize);
                 long duration = Convert.ToInt64(reader.GetPresentationAttribute(SourceReaderIndex.MediaSource, PresentationDescriptionAttributeKeys.Duration).Value);
                 Info = new VideoInfo(duration / (double)TimeSpan.TicksPerSecond, (int)(dimensions >> 32), (int)(uint)dimensions);
-                if (duration <= 0 || Info.Width <= 0 || Info.Height <= 0) throw new InvalidDataException("Ungültiges Videoformat.");
+                if (duration <= 0 || Info.Width <= 0 || Info.Height <= 0) throw new InvalidDataException(T("Ungültiges Videoformat.", "Invalid video format."));
                 stride = format.GetUInt32(MediaTypeAttributeKeys.DefaultStride, out uint pitch).Success ? unchecked((int)pitch) : -Info.Width * 4;
             }
             catch { Dispose(); throw; }
@@ -157,7 +157,7 @@ internal static class WindowsVideoEditor
                 current = next;
                 next = null;
             }
-            return current ?? throw new InvalidDataException("Das Video enthält kein lesbares Bild.");
+            return current ?? throw new InvalidDataException(T("Das Video enthält kein lesbares Bild.", "The video contains no readable frame."));
         }
 
         private SKBitmap Decode(IMFSample sample)
@@ -180,7 +180,7 @@ internal static class WindowsVideoEditor
                 long spacing = Math.Abs((long)pitch);
                 long lastRow = spacing * (Info.Height - 1);
                 if (spacing < rowBytes || length < lastRow + rowBytes || length > lastRow + spacing)
-                    throw new InvalidDataException("Das Zeilenlayout des dekodierten Videobildes ist nicht eindeutig.");
+                    throw new InvalidDataException(T("Das Zeilenlayout des dekodierten Videobildes ist nicht eindeutig.", "The row layout of the decoded video frame is ambiguous."));
                 return CopyVisibleRows(pitch < 0 ? start + checked((nint)lastRow) : start, pitch);
             }
             finally { buffer.Unlock(); }
@@ -189,7 +189,7 @@ internal static class WindowsVideoEditor
         private SKBitmap CopyVisibleRows(nint firstRow, int pitch)
         {
             int rowBytes = checked(Info.Width * 4);
-            if (Math.Abs((long)pitch) < rowBytes) throw new InvalidDataException("Die dekodierte Bildzeile ist zu kurz.");
+            if (Math.Abs((long)pitch) < rowBytes) throw new InvalidDataException(T("Die dekodierte Bildzeile ist zu kurz.", "The decoded image row is too short."));
             var bitmap = new SKBitmap(new SKImageInfo(Info.Width, Info.Height, SKColorType.Bgra8888, SKAlphaType.Opaque));
             nint output = bitmap.GetPixels();
             for (int y = 0; y < Info.Height; y++)

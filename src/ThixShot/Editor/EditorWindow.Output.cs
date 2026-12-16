@@ -24,12 +24,12 @@ internal sealed partial class EditorWindow
     private ActionBar ItemActions()
     {
         var actions = new ActionBar { Separation = 24 };
-        actions.Add(Ui.Button("Speichern", "save", () => SaveItem(), "primary"));
-        actions.Add(Ui.Button("Als Kopie speichern", "file", SaveCopy));
-        actions.Add(Ui.Button("Kopieren", "copy", () => _ = CopyAsync()));
-        actions.Add(Ui.Button("PNG exportieren", "download", () => _ = ExportAsync()));
-        actions.Add(Ui.Button("In MatCloud sichern", "cloud", () => _ = UploadAsync()));
-        actions.Add(Ui.Button("Löschen", "trash", () => _ = DeleteAsync(), "danger"), separated: true);
+        actions.Add(Ui.Button(T("Speichern", "Save"), "save", () => SaveItem(), "primary"));
+        actions.Add(Ui.Button(T("Als Kopie speichern", "Save as copy"), "file", SaveCopy));
+        actions.Add(Ui.Button(T("Kopieren", "Copy"), "copy", () => _ = CopyAsync()));
+        actions.Add(Ui.Button(T("PNG exportieren", "Export PNG"), "download", () => _ = ExportAsync()));
+        actions.Add(Ui.Button(T("In MatCloud sichern", "Save to MatCloud"), "cloud", () => _ = UploadAsync()));
+        actions.Add(Ui.Button(T("Löschen", "Delete"), "trash", () => _ = DeleteAsync(), "danger"), separated: true);
         return actions;
     }
 
@@ -43,7 +43,7 @@ internal sealed partial class EditorWindow
             var state = document.History.ToArray();
             ImageOutput.SaveOver(document, itemPath);
             savedState = state;
-            hint.Text = $"Gespeichert · {Path.GetFileName(itemPath)}";
+            hint.Text = F("Gespeichert · {0}", "Saved · {0}", Path.GetFileName(itemPath));
             if (close) { canClose = true; Close(itemPath); }
             return true;
         }
@@ -57,7 +57,7 @@ internal sealed partial class EditorWindow
         {
             CommitText();
             var copy = ImageOutput.SaveToLibrary(document);
-            hint.Text = $"Als Kopie gespeichert · {Path.GetFileName(copy)}";
+            hint.Text = F("Als Kopie gespeichert · {0}", "Saved as copy · {0}", Path.GetFileName(copy));
         }
         catch (Exception error) { hint.Text = error.Message; }
     }
@@ -68,8 +68,8 @@ internal sealed partial class EditorWindow
         try
         {
             itemPath = MediaLibrary.Rename(itemPath, name);
-            Title = $"{Path.GetFileNameWithoutExtension(itemPath)} · Screenshot bearbeiten · ThixShot";
-            hint.Text = $"Umbenannt in {Path.GetFileName(itemPath)}";
+            Title = F("{0} · Screenshot bearbeiten · ThixShot", "{0} · Edit screenshot · ThixShot", Path.GetFileNameWithoutExtension(itemPath));
+            hint.Text = F("Umbenannt in {0}", "Renamed to {0}", Path.GetFileName(itemPath));
             return Task.FromResult(true);
         }
         catch (Exception error) { hint.Text = error.Message; return Task.FromResult(false); }
@@ -83,9 +83,9 @@ internal sealed partial class EditorWindow
         outputBusy = true;
         try
         {
-            if (await commands.Upload(this, itemPath)) hint.Text = "In MatDrive im Ordner ThixShot gesichert.";
+            if (await commands.Upload(this, itemPath)) hint.Text = T("In MatDrive im Ordner ThixShot gesichert.", "Saved to the ThixShot folder in MatDrive.");
         }
-        catch (OperationCanceledException) { hint.Text = "Upload abgebrochen."; }
+        catch (OperationCanceledException) { hint.Text = T("Upload abgebrochen.", "Upload canceled."); }
         catch (Exception error) { hint.Text = error.GetBaseException().Message; }
         finally { outputBusy = false; }
     }
@@ -105,11 +105,11 @@ internal sealed partial class EditorWindow
         outputBusy = true;
         try
         {
-            if (Clipboard is null) throw new InvalidOperationException("Die Zwischenablage ist nicht verfügbar.");
+            if (Clipboard is null) throw new InvalidOperationException(T("Die Zwischenablage ist nicht verfügbar.", "The clipboard is not available."));
             CommitText();
             using var encoded = ImageEditor.Render(document);
             await ImageOutput.CopyAsync(Clipboard, encoded.ToArray());
-            hint.Text = "Bild in die Zwischenablage kopiert.";
+            hint.Text = T("Bild in die Zwischenablage kopiert.", "Image copied to the clipboard.");
         }
         catch (Exception error) { hint.Text = error.Message; }
         finally { outputBusy = false; }
@@ -124,16 +124,16 @@ internal sealed partial class EditorWindow
             CommitText();
             var destination = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Title = "Screenshot als PNG exportieren", DefaultExtension = "png",
+                Title = T("Screenshot als PNG exportieren", "Export screenshot as PNG"), DefaultExtension = "png",
                 SuggestedFileName = itemPath is null ? $"Screenshot-{DateTime.Now:yyyyMMdd-HHmmss}.png" : Path.GetFileName(itemPath),
-                FileTypeChoices = [new FilePickerFileType("PNG-Bild") { Patterns = ["*.png"], MimeTypes = ["image/png"], AppleUniformTypeIdentifiers = ["public.png"] }]
+                FileTypeChoices = [new FilePickerFileType(T("PNG-Bild", "PNG image")) { Patterns = ["*.png"], MimeTypes = ["image/png"], AppleUniformTypeIdentifiers = ["public.png"] }]
             });
             if (destination is null) return;
             var local = destination.TryGetLocalPath();
             if (itemPath is not null && local is not null && string.Equals(Path.GetFullPath(local), itemPath,
                     OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
             {
-                hint.Text = "Wähle für den Export einen Speicherort außerhalb der Mediathek.";
+                hint.Text = T("Wähle für den Export einen Speicherort außerhalb der Mediathek.", "Choose a location outside the Library for the export.");
                 return;
             }
             using var encoded = ImageEditor.Render(document);
@@ -141,7 +141,7 @@ internal sealed partial class EditorWindow
             await ImageOutput.ExportAsync(encoded, destination);
             // An export of a new screenshot keeps its edits; a capture of the library still has to be saved.
             if (itemPath is null) savedState = exportedState;
-            hint.Text = $"{destination.Name} exportiert.";
+            hint.Text = F("{0} exportiert.", "{0} exported.", destination.Name);
         }
         catch (Exception error) { hint.Text = error.Message; }
         finally { outputBusy = false; }

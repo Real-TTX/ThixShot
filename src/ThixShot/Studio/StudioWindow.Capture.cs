@@ -51,6 +51,9 @@ internal sealed partial class StudioWindow
         Hide();
     }
 
+    /// <summary>The options of the capture bar, as the bar opens them (the English check of the tests).</summary>
+    internal ContextMenu ReadyOptionsForTests() => ReadyOptions();
+
     private ContextMenu ReadyOptions()
     {
         var menu = new ContextMenu();
@@ -64,19 +67,19 @@ internal sealed partial class StudioWindow
         MenuItem AreaMenu(string title, bool selectRegion, Action<bool> setRegion)
         {
             var area = new MenuItem { Header = title };
-            area.Items.Add(Choice("Bereich aufziehen", selectRegion, () => setRegion(true)));
-            area.Items.Add(Choice("Gesamter Hauptbildschirm", !selectRegion, () => setRegion(false)));
+            area.Items.Add(Choice(T("Bereich aufziehen", "Drag an area"), selectRegion, () => setRegion(true)));
+            area.Items.Add(Choice(T("Gesamter Hauptbildschirm", "Entire main screen"), !selectRegion, () => setRegion(false)));
             return area;
         }
-        var countdown = new MenuItem { Header = "Zeitverzögerung" };
+        var countdown = new MenuItem { Header = T("Zeitverzögerung", "Delay") };
         foreach (var seconds in Delays)
-            countdown.Items.Add(Choice(seconds == 0 ? "Keine Verzögerung" : $"{seconds} Sekunden", delay == seconds, () => delay = seconds));
-        var recording = new MenuItem { Header = "Videooptionen" };
-        recording.Items.Add(Choice("Fokus-Zoom bei Klicks und Tippen", focusZoom, () => focusZoom = !focusZoom));
-        recording.Items.Add(Choice("Mauszeiger anzeigen", showCursor, () => showCursor = !showCursor));
-        recording.Items.Add(Choice("Systemton aufnehmen", systemAudio, () => systemAudio = !systemAudio));
-        menu.Items.Add(AreaMenu("Screenshotbereich", screenshotRegion, value => screenshotRegion = value));
-        menu.Items.Add(AreaMenu("Videobereich", videoRegion, value => videoRegion = value));
+            countdown.Items.Add(Choice(seconds == 0 ? T("Keine Verzögerung", "No delay") : seconds == 1 ? T("1 Sekunde", "1 second") : F("{0} Sekunden", "{0} seconds", seconds), delay == seconds, () => delay = seconds));
+        var recording = new MenuItem { Header = T("Videooptionen", "Video options") };
+        recording.Items.Add(Choice(T("Fokus-Zoom bei Klicks und Tippen", "Focus zoom on clicks and typing"), focusZoom, () => focusZoom = !focusZoom));
+        recording.Items.Add(Choice(T("Mauszeiger anzeigen", "Show mouse pointer"), showCursor, () => showCursor = !showCursor));
+        recording.Items.Add(Choice(T("Systemton aufnehmen", "Record system audio"), systemAudio, () => systemAudio = !systemAudio));
+        menu.Items.Add(AreaMenu(T("Screenshotbereich", "Screenshot area"), screenshotRegion, value => screenshotRegion = value));
+        menu.Items.Add(AreaMenu(T("Videobereich", "Video area"), videoRegion, value => videoRegion = value));
         menu.Items.Add(countdown); menu.Items.Add(recording);
         return menu;
     }
@@ -175,17 +178,17 @@ internal sealed partial class StudioWindow
     private async Task CountdownAsync()
     {
         var label = Ui.Text("", MatTokens.Type.FsLg, weight: FontWeight.SemiBold);
-        var panel = Floating("Aufnahme vorbereiten", activateOnShow: true);
+        var panel = Floating(T("Aufnahme vorbereiten", "Preparing capture"), activateOnShow: true);
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         panel.Closed += (_, _) => cancel.Cancel();
         panel.KeyDown += (_, e) => { if (e.Key == Key.Escape) panel.Close(); };
-        panel.Content = GlassPanel.Apply(panel, CaptureBar("clock", "Mat.AccentText", label, Ui.Button("Abbrechen", null, panel.Close)), 18);
+        panel.Content = GlassPanel.Apply(panel, CaptureBar("clock", "Mat.AccentText", label, Ui.Button(T("Abbrechen", "Cancel"), null, panel.Close)), 18);
         panel.Show();
         try
         {
             for (int left = delay; left > 0; left--)
             {
-                label.Text = $"Start in {left} s";
+                label.Text = F("Start in {0} s", "Starting in {0} s", left);
                 await Task.Delay(1000, cancel.Token);
             }
         }
@@ -245,19 +248,19 @@ internal sealed partial class StudioWindow
             stop.TrySetResult();
             startup.Cancel();
         }
-        var timerLabel = Ui.Text("Startet …", MatTokens.Type.FsMd, weight: FontWeight.SemiBold)
+        var timerLabel = Ui.Text(T("Startet …", "Starting …"), MatTokens.Type.FsMd, weight: FontWeight.SemiBold)
             .Use(TextBlock.FontFamilyProperty, "Mat.Mono");
-        var panel = Floating("ThixShot · Bildschirmaufnahme");
-        var stopButton = Ui.Button("Stopp", "stop", RequestStop, "primary");
-        AutomationProperties.SetHelpText(stopButton, "Aufnahme beenden und Video in der Mediathek speichern.");
+        var panel = Floating(T("ThixShot · Bildschirmaufnahme", "ThixShot · Screen recording"));
+        var stopButton = Ui.Button(T("Stopp", "Stop"), "stop", RequestStop, "primary");
+        AutomationProperties.SetHelpText(stopButton, T("Aufnahme beenden und Video in der Mediathek speichern.", "Stop the recording and save the video to the Library."));
         panel.Content = GlassPanel.Apply(panel, CaptureBar("circle", "Mat.DangerText", timerLabel, stopButton), 18);
         var clock = new Stopwatch();
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         timer.Tick += (_, _) =>
         {
             var elapsed = clock.Elapsed.ToString(clock.Elapsed.TotalHours >= 1 ? @"hh\:mm\:ss" : @"mm\:ss");
-            timerLabel.Text = $"Aufnahme · {elapsed}";
-            panel.Title = $"● ThixShot · {elapsed} · Aufnahme stoppen";
+            timerLabel.Text = F("Aufnahme · {0}", "Recording · {0}", elapsed);
+            panel.Title = F("● ThixShot · {0} · Aufnahme stoppen", "● ThixShot · {0} · Stop recording", elapsed);
         };
         var panelClosed = false;
         panel.Closed += (_, _) => { panelClosed = true; RequestStop(); };
@@ -269,7 +272,7 @@ internal sealed partial class StudioWindow
             {
                 // Some Windows configurations cannot exclude the HUD. Keep an accessible taskbar
                 // stop button, and make it transparent before capturing a single frame.
-                timerLabel.Text = "Zum Stoppen ThixShot in der Taskleiste öffnen.";
+                timerLabel.Text = T("Zum Stoppen ThixShot in der Taskleiste öffnen.", "To stop, open ThixShot in the taskbar.");
                 await Task.Delay(2100, startup.Token);
                 panel.Opacity = 0;
                 panel.WindowState = WindowState.Minimized;
@@ -288,7 +291,7 @@ internal sealed partial class StudioWindow
             await using var session = await CaptureService.StartRecordingAsync(path, options, startup.Token);
             clock.Start(); timer.Start();
             await Task.WhenAny(stop.Task, session.Completion);
-            timer.Stop(); timerLabel.Text = "Speichert …";
+            timer.Stop(); timerLabel.Text = T("Speichert …", "Saving …");
             await session.StopAsync();
             await SaveRecordingProjectAsync(path, session.Activity, focusZoom);
             if (readyPalette is null)

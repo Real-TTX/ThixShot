@@ -15,7 +15,7 @@ namespace ThixShot.Tray;
 internal sealed class TrayIcon : IDisposable
 {
     /// <summary>The words of the own item: the same as the button in the title bar of the studio.</summary>
-    public const string ReadyText = "Bereitschaft";
+    public static string ReadyText => T("Bereitschaft", "Ready mode");
 
     private readonly MatTray _tray;
 

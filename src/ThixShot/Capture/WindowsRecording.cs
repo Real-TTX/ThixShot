@@ -21,7 +21,7 @@ internal static class WindowsRecording
         try { MediaFactory.MFStartup(true).CheckError(); }
         catch (DllNotFoundException error)
         {
-            throw new PlatformNotSupportedException("Die Windows-Medienkomponenten fehlen. Installiere das Media Feature Pack über die optionalen Windows-Features.", error);
+            throw new PlatformNotSupportedException(T("Die Windows-Medienkomponenten fehlen. Installiere das Media Feature Pack über die optionalen Windows-Features.", "The Windows media components are missing. Install the Media Feature Pack from the optional Windows features."), error);
         }
         try
         {
@@ -176,7 +176,7 @@ internal sealed class LoopbackTrack : IDisposable
             if (data.IsEmpty || deviceFailure != null) return;
             if (packets.Count > 500)
             {
-                deviceFailure = new IOException("Systemaudio konnte nicht rechtzeitig verarbeitet werden.");
+                deviceFailure = new IOException(T("Systemaudio konnte nicht rechtzeitig verarbeitet werden.", "System audio could not be processed in time."));
                 return;
             }
             long now = Stopwatch.GetElapsedTime(0, Stopwatch.GetTimestamp()).Ticks;
@@ -220,11 +220,11 @@ internal sealed class LoopbackTrack : IDisposable
     }
 
     private static IOException AudioUnavailable(Exception error) =>
-        new("Das Windows-Wiedergabegerät ist nicht verfügbar. Wähle ein aktives Ausgabegerät oder schalte den Systemton in ThixShot aus.", error);
+        new(T("Das Windows-Wiedergabegerät ist nicht verfügbar. Wähle ein aktives Ausgabegerät oder schalte den Systemton in ThixShot aus.", "The Windows playback device is not available. Choose an active output device or turn off system audio in ThixShot."), error);
 
     public void Drain(long ticks, bool finishing)
     {
-        if (deviceFailure != null) throw new IOException("Windows hat die Audioaufnahme unterbrochen.", deviceFailure);
+        if (deviceFailure != null) throw new IOException(T("Windows hat die Audioaufnahme unterbrochen.", "Windows interrupted the audio recording."), deviceFailure);
         long limit = FramesAt(ticks);
         while (packets.TryDequeue(out var packet))
         {

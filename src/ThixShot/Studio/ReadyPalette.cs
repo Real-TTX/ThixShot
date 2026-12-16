@@ -21,7 +21,7 @@ internal sealed class ReadyPalette : Window
 
     internal ReadyPalette(Action<bool> capture, Action returnToStudio, Action quit, Func<ContextMenu> options)
     {
-        Title = "ThixShot · Aufnahmebereit";
+        Title = T("ThixShot · Aufnahmebereit", "ThixShot · Ready to capture");
         Width = 426; Height = 60;
         CanResize = false; Topmost = true; ShowInTaskbar = true;
         SystemDecorations = SystemDecorations.None;
@@ -33,10 +33,10 @@ internal sealed class ReadyPalette : Window
         var grip = new Border
         {
             Child = Ui.Row(7, Ui.Row(2, Groove(), Groove()), new Image { Source = Ui.Asset("Mark.png"), Width = 23, Height = 23 },
-                Ui.Text("Bereit", 13, weight: FontWeight.SemiBold)),
+                Ui.Text(T("Bereit", "Ready"), 13, weight: FontWeight.SemiBold)),
             Padding = new Thickness(5, 6), Cursor = new Cursor(StandardCursorType.SizeAll), Background = Brushes.Transparent
         };
-        Describe(grip, "Aufnahmeleiste verschieben", "Hier ziehen oder die Leiste mit Alt + Pfeiltaste verschieben.");
+        Describe(grip, T("Aufnahmeleiste verschieben", "Move the capture bar"), T("Hier ziehen oder die Leiste mit Alt + Pfeiltaste verschieben.", "Drag here or move the bar with Alt + arrow key."));
         grip.PointerPressed += (_, e) =>
         {
             if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
@@ -44,26 +44,26 @@ internal sealed class ReadyPalette : Window
             BeginMoveDrag(e);
         };
         var shot = Ui.Button("Screenshot", "camera", () => capture(false), "primary");
-        Describe(shot, "Screenshot erstellen", "Screenshot erstellen und im Bildeditor öffnen.");
+        Describe(shot, T("Screenshot erstellen", "Take screenshot"), T("Screenshot erstellen und im Bildeditor öffnen.", "Take a screenshot and open it in the image editor."));
         var record = Ui.Button("Video", null, () => capture(true), "flat");
         var recordDot = new Border { Width = 13, Height = 13, CornerRadius = new CornerRadius(7), Padding = new Thickness(2),
             BorderThickness = new Thickness(1), Child = new Border { CornerRadius = new CornerRadius(5) }
                 .Use(Border.BackgroundProperty, "Mat.Danger") }.Use(Border.BorderBrushProperty, "Mat.Danger");
         record.Content = Ui.Row(6, recordDot, Ui.Text("Video", 13));
-        Describe(record, "Videoaufnahme starten", "Bildschirmvideo mit den gewählten Aufnahmeoptionen starten.");
+        Describe(record, T("Videoaufnahme starten", "Start video recording"), T("Bildschirmvideo mit den gewählten Aufnahmeoptionen starten.", "Start a screen video with the chosen capture options."));
         var more = new Button { Content = Ui.Icon("more-horizontal", 19) }.Themed("MatButton.Icon");
-        Describe(more, "Aufnahmeoptionen", "Aufnahmebereich, Verzögerung, Videooptionen und Position einstellen.");
+        Describe(more, T("Aufnahmeoptionen", "Capture options"), T("Aufnahmebereich, Verzögerung, Videooptionen und Position einstellen.", "Set the capture area, delay, video options and position."));
         more.Click += (_, _) =>
         {
             var menu = options();
             menu.Items.Add(new Separator());
-            menu.Items.Add(MenuAction("Leiste oben zentrieren", ResetPosition));
-            menu.Items.Add(MenuAction("ThixShot beenden", quit));
+            menu.Items.Add(MenuAction(T("Leiste oben zentrieren", "Center the bar at the top"), ResetPosition));
+            menu.Items.Add(MenuAction(T("ThixShot beenden", "Quit ThixShot"), quit));
             more.ContextMenu = menu;
             menu.Open(more);
         };
         var studio = new Button { Content = Ui.Icon("monitor", 18) }.Themed("MatButton.Icon");
-        Describe(studio, "Studio öffnen", "Bereitschaft beenden und das Aufnahmestudio öffnen.");
+        Describe(studio, T("Studio öffnen", "Open studio"), T("Bereitschaft beenden und das Aufnahmestudio öffnen.", "Leave ready mode and open the capture studio."));
         studio.Click += (_, _) => returnToStudio();
         var rule = new Border { Width = 1, Height = 23, Margin = new Thickness(2, 0) }
             .Use(Border.BackgroundProperty, "Mat.BorderStrong");

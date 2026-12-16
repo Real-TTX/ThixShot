@@ -30,7 +30,7 @@ public static class AutostartService
         var executable = Environment.ProcessPath;
         if (enabled && (executable is null || !Path.GetFileNameWithoutExtension(executable).Equals(ValueName, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new InvalidOperationException("Öffne die installierte ThixShot-App, um den Autostart einzurichten.");
+            throw new InvalidOperationException(T("Öffne die installierte ThixShot-App, um den Autostart einzurichten.", "Open the installed ThixShot app to set up autostart."));
         }
 
         if (OperatingSystem.IsWindows())

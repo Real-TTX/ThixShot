@@ -71,7 +71,7 @@ public static class VideoEditService
         targetPath = Path.GetFullPath(targetPath);
         if (!Path.GetExtension(targetPath).Equals(".mp4", StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("Die Exportdatei benötigt die Endung .mp4.", nameof(targetPath));
-        if (File.Exists(targetPath)) throw new IOException("Die Zieldatei existiert bereits.");
+        if (File.Exists(targetPath)) throw new IOException(T("Die Zieldatei existiert bereits.", "The target file already exists."));
         var points = zoomPoints.ToArray();
         if (points.Any(p => !IsValid(p)))
             throw new ArgumentException("Die Zoomspur enthält einen ungültigen Ausschnitt.", nameof(zoomPoints));
@@ -107,9 +107,9 @@ public static class VideoEditService
     private static string RequireSource(string path)
     {
         if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOSVersionAtLeast(14))
-            throw new PlatformNotSupportedException("Die Videobearbeitung benötigt Windows oder macOS 14 und neuer.");
+            throw new PlatformNotSupportedException(T("Die Videobearbeitung benötigt Windows oder macOS 14 und neuer.", "Video editing requires Windows or macOS 14 or later."));
         path = Path.GetFullPath(path);
-        if (!File.Exists(path)) throw new FileNotFoundException("Das Quellvideo wurde nicht gefunden.", path);
+        if (!File.Exists(path)) throw new FileNotFoundException(T("Das Quellvideo wurde nicht gefunden.", "The source video was not found."), path);
         return path;
     }
 }

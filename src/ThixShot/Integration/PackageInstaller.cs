@@ -24,7 +24,7 @@ internal static class PackageInstaller
 
     internal static async Task ScheduleAsync(string package, CancellationToken ct)
     {
-        if (!IsInstalled) throw new InvalidOperationException("Starte die installierte ThixShot-App, um das Update anzuwenden.");
+        if (!IsInstalled) throw new InvalidOperationException(T("Starte die installierte ThixShot-App, um das Update anzuwenden.", "Start the installed ThixShot app to apply the update."));
         ct.ThrowIfCancellationRequested();
         var runId = Environment.ProcessId.ToString(CultureInfo.InvariantCulture);
         if (OperatingSystem.IsWindows())
@@ -51,7 +51,7 @@ internal static class PackageInstaller
             var info = Path.Combine(bundle, "Contents", "Info.plist");
             var bundleId = await RunAsync("/usr/bin/plutil", ct, "-extract", "CFBundleIdentifier", "raw", "-o", "-", info);
             if (bundleId.Trim() != "de.thixapps.thixshot" || !File.Exists(Path.Combine(bundle, "Contents", "MacOS", "ThixShot")))
-                throw new InvalidDataException("Das Update enthält keine gültige ThixShot.app.");
+                throw new InvalidDataException(T("Das Update enthält keine gültige ThixShot.app.", "The update does not contain a valid ThixShot.app."));
             await RunAsync("/usr/bin/codesign", ct, "--verify", "--deep", "--strict", bundle);
             ct.ThrowIfCancellationRequested();
             Launch(StartInfo("/bin/sh", "-c", MacInstall, "ThixShot", runId, current, staging, Path.GetDirectoryName(package)!)).Dispose();
@@ -78,7 +78,7 @@ internal static class PackageInstaller
             await process.WaitForExitAsync(CancellationToken.None);
             throw;
         }
-        if (process.ExitCode != 0) throw new IOException($"Update fehlgeschlagen ({Path.GetFileName(tool)}). {(await error).Trim()}");
+        if (process.ExitCode != 0) throw new IOException(F("Update fehlgeschlagen ({0}). {1}", "Update failed ({0}). {1}", Path.GetFileName(tool), (await error).Trim()));
         return await output;
     }
 
@@ -90,7 +90,7 @@ internal static class PackageInstaller
     }
 
     private static Process Launch(ProcessStartInfo start) =>
-        Process.Start(start) ?? throw new IOException("Der Installationsprozess konnte nicht gestartet werden.");
+        Process.Start(start) ?? throw new IOException(T("Der Installationsprozess konnte nicht gestartet werden.", "The installation process could not be started."));
 
     private const string WindowsInstall = """
         $ErrorActionPreference = 'Stop'

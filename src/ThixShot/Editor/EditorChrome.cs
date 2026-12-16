@@ -20,7 +20,7 @@ internal static class EditorChrome
     public const double PanelWidth = 212;
 
     /// <summary>A shortcut as the system writes it: ⌘ on macOS, Strg elsewhere.</summary>
-    public static string Shortcut(string key) => (OperatingSystem.IsMacOS() ? "⌘+" : "Strg+") + key;
+    public static string Shortcut(string key) => (OperatingSystem.IsMacOS() ? "⌘+" : T("Strg+", "Ctrl+")) + key;
 
     public static MatTitleBar TitleBar(string heading, IImage logo, Control? name)
     {

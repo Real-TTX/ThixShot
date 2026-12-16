@@ -41,11 +41,11 @@ public static class UpdateService
     public static async Task InstallAsync(CancellationToken ct = default)
     {
         if (Interlocked.Exchange(ref _installing, 1) != 0)
-            throw new InvalidOperationException("Ein Update wird bereits installiert.");
+            throw new InvalidOperationException(T("Ein Update wird bereits installiert.", "An update is already being installed."));
         string? staging = null;
         try
         {
-            var manifest = await ReadManifestAsync(ct) ?? throw new InvalidOperationException("ThixShot ist bereits aktuell.");
+            var manifest = await ReadManifestAsync(ct) ?? throw new InvalidOperationException(T("ThixShot ist bereits aktuell.", "ThixShot is already up to date."));
             var package = manifest.Packages[Platform];
             staging = Path.Combine(UserFiles.DirectoryPath, "Updates", Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(staging);
@@ -62,7 +62,7 @@ public static class UpdateService
             {
                 var hash = await SHA256.HashDataAsync(file, deadline.Token);
                 if (!CryptographicOperations.FixedTimeEquals(hash, Convert.FromHexString(package.Sha256)))
-                    throw new InvalidDataException("Die SHA-256-Prüfsumme des Installationspakets ist falsch.");
+                    throw new InvalidDataException(T("Die SHA-256-Prüfsumme des Installationspakets ist falsch.", "The SHA-256 checksum of the installation package is wrong."));
             }
             UserFiles.Write(LastAttempt, manifest.Version);
             await PackageInstaller.ScheduleAsync(path, ct);
@@ -82,21 +82,21 @@ public static class UpdateService
     private static async Task<Manifest?> ReadManifestAsync(CancellationToken ct)
     {
         if (!CanUpdate)
-            throw new InvalidOperationException("OTA-Updates stehen in einer installierten Release- oder Nightly-Version bereit.");
+            throw new InvalidOperationException(T("OTA-Updates stehen in einer installierten Release- oder Nightly-Version bereit.", "OTA updates are available in an installed release or nightly version."));
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(ReleaseRoot, "thixshot-update.json"));
         request.Headers.UserAgent.ParseAdd("ThixShot/" + DisplayVersion);
         using var response = await Http.SendAsync(request, ct);
         if (response.StatusCode == HttpStatusCode.NotFound)
-            throw new InvalidOperationException("Für diesen Update-Kanal wurde noch kein Manifest veröffentlicht.");
+            throw new InvalidOperationException(T("Für diesen Update-Kanal wurde noch kein Manifest veröffentlicht.", "No manifest has been published for this update channel yet."));
         response.EnsureSuccessStatusCode();
         var manifest = await response.Content.ReadFromJsonAsync<Manifest>(ct);
         if (manifest is null || manifest.Channel != Channel || string.IsNullOrWhiteSpace(manifest.Version) || manifest.BuildNumber <= 0)
-            throw new InvalidDataException("Das Update-Manifest ist ungültig.");
+            throw new InvalidDataException(T("Das Update-Manifest ist ungültig.", "The update manifest is invalid."));
         if (manifest.BuildNumber <= Build) return null;
         var expectedName = "ThixShot-" + Platform + (OperatingSystem.IsMacOS() ? ".zip" : ".msi");
         if (manifest.Packages is null || !manifest.Packages.TryGetValue(Platform, out var package) || package is null ||
             package.File != expectedName || package.Sha256 is not { Length: 64 } || !package.Sha256.All(Uri.IsHexDigit))
-            throw new InvalidDataException($"Kein gültiges Update-Paket für {Platform} gefunden.");
+            throw new InvalidDataException(F("Kein gültiges Update-Paket für {0} gefunden.", "No valid update package found for {0}.", Platform));
         return manifest;
     }
 

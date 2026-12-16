@@ -35,7 +35,7 @@ internal static class MediaLibrary
     {
         var extension = Path.GetExtension(temporaryPath);
         if (!IsMedia(extension) || !File.Exists(temporaryPath) || new FileInfo(temporaryPath).Length == 0)
-            throw new IOException("Die Aufnahme ist leer oder fehlt.");
+            throw new IOException(T("Die Aufnahme ist leer oder fehlt.", "The capture is empty or missing."));
         var destination = Resolve($"{label} {DateTime.Now:yyyy-MM-dd HH-mm-ss}", extension);
         for (int copy = 2; File.Exists(destination); copy++)
             destination = Resolve($"{label} {DateTime.Now:yyyy-MM-dd HH-mm-ss} ({copy})", extension);
@@ -49,7 +49,7 @@ internal static class MediaLibrary
         var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         if (!string.Equals(Path.GetDirectoryName(full), Folder, comparison) || !IsMedia(Path.GetExtension(full))
             || !File.Exists(full) || File.GetAttributes(full).HasFlag(FileAttributes.ReparsePoint))
-            throw new IOException("Die Aufnahme ist in der Mediathek nicht verfügbar.");
+            throw new IOException(T("Die Aufnahme ist in der Mediathek nicht verfügbar.", "The capture is not available in the library."));
         return full;
     }
 
@@ -60,7 +60,7 @@ internal static class MediaLibrary
         var target = Resolve(title.Trim(), Path.GetExtension(source));
         if (source == target) return source;
         if (File.Exists(target) && !string.Equals(source, target, StringComparison.OrdinalIgnoreCase))
-            throw new IOException("In der Mediathek gibt es bereits eine Aufnahme mit diesem Namen.");
+            throw new IOException(T("In der Mediathek gibt es bereits eine Aufnahme mit diesem Namen.", "The library already has a capture with this name."));
         if (IsVideo(source)) VideoProjects.Rename(source,target);
         else File.Move(source,target);
         return target;
@@ -76,7 +76,7 @@ internal static class MediaLibrary
         if (IsVideo(target)) throw new InvalidOperationException("Videos ändern sich nur über ihr Projekt.");
         if (!Path.GetExtension(temporaryPath).Equals(".png", StringComparison.OrdinalIgnoreCase) || !File.Exists(temporaryPath)
             || new FileInfo(temporaryPath).Length == 0)
-            throw new IOException("Das bearbeitete Bild ist leer oder fehlt.");
+            throw new IOException(T("Das bearbeitete Bild ist leer oder fehlt.", "The edited image is empty or missing."));
         var created = File.GetCreationTimeUtc(target);
         File.Move(temporaryPath, target, overwrite: true);
         File.SetCreationTimeUtc(target, created);
@@ -102,7 +102,7 @@ internal static class MediaLibrary
     {
         if (string.IsNullOrWhiteSpace(name) || name.Length > 150 || name is "." or ".." ||
             name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || name.Contains('/') || name.Contains('\\'))
-            throw new ArgumentException("Bitte einen gültigen Namen mit höchstens 150 Zeichen eingeben.");
+            throw new ArgumentException(T("Bitte einen gültigen Namen mit höchstens 150 Zeichen eingeben.", "Please enter a valid name with at most 150 characters."));
         return Path.Combine(Folder, name + extension);
     }
 

@@ -20,7 +20,7 @@ internal sealed partial class StudioWindow : MatWindow
     private readonly TextBlock message = Ui.Text("", 13);
     private readonly Border notice;
     private readonly MatNav sidebar = new();
-    private readonly TextBox globalSearch = new() { Watermark = "Mediathek durchsuchen" };
+    private readonly TextBox globalSearch = new() { Watermark = T("Mediathek durchsuchen", "Search library") };
     private readonly List<Bitmap> thumbnails = [];
     private readonly CancellationTokenSource lifetime = new();
     private readonly List<string> destinations = ["Aufnahmestudio", "Mediathek", "MatCloud", "Einstellungen", "Über ThixShot"];
@@ -54,9 +54,9 @@ internal sealed partial class StudioWindow : MatWindow
             if (search.Length == 0 && current != destinations[1]) return;
             pageNumber = 0; current = destinations[1]; RefreshPage();
         };
-        var captureShortcut = OperatingSystem.IsMacOS() ? "⌘ + ⇧ + R" : "Strg + ⇧ + R";
-        var quickCapture = Ui.Button("Bereitschaft", "monitor", EnterReadyMode);
-        ToolTip.SetTip(quickCapture, "Schwebende Aufnahmeleiste am Bildschirmrand öffnen");
+        var captureShortcut = OperatingSystem.IsMacOS() ? "⌘ + ⇧ + R" : T("Strg + ⇧ + R", "Ctrl + ⇧ + R");
+        var quickCapture = Ui.Button(T("Bereitschaft", "Ready mode"), "monitor", EnterReadyMode);
+        ToolTip.SetTip(quickCapture, T("Schwebende Aufnahmeleiste am Bildschirmrand öffnen", "Open the floating capture bar at the edge of the screen"));
         var keys = new Border { Child = Ui.Text(captureShortcut,12), Padding = new Thickness(7,2),
             VerticalAlignment = VerticalAlignment.Center }.Themed("MatKeyCap");
         var topTools = Ui.Columns("*,Auto,Auto",globalSearch,quickCapture,keys); topTools.ColumnSpacing = 10;
@@ -65,11 +65,12 @@ internal sealed partial class StudioWindow : MatWindow
         sidebar.TitleBar = titleBar;
         sidebar.Version = UpdateService.DisplayVersion;
         sidebar.Channel = UpdateService.Channel;
-        sidebar.FoldShortcut = OperatingSystem.IsMacOS() ? "⌘+B" : "Strg+B";
-        sidebar.Items.Add(new MatNavItem("monitor",destinations[0]));
-        sidebar.Items.Add(new MatNavItem("layers",destinations[1]));
-        sidebar.Settings = new MatNavItem("settings",destinations[3]);
-        sidebar.ItemInvoked += (_, item) => Navigate(item.Label);
+        sidebar.FoldShortcut = OperatingSystem.IsMacOS() ? "⌘+B" : T("Strg+B", "Ctrl+B");
+        // the label is shown in the language in force, the Tag keeps the German name of the page (the key of Navigate)
+        sidebar.Items.Add(new MatNavItem("monitor",Shown(destinations[0])) { Tag = destinations[0] });
+        sidebar.Items.Add(new MatNavItem("layers",Shown(destinations[1])) { Tag = destinations[1] });
+        sidebar.Settings = new MatNavItem("settings",Shown(destinations[3])) { Tag = destinations[3] };
+        sidebar.ItemInvoked += (_, item) => Navigate(item.Tag as string ?? item.Label);
         sidebar.AboutRequested += (_, _) => Navigate(destinations[4]);
         sidebar.UpdateRequested += (_, _) => { settingsTab = 1; Navigate(destinations[3]); };
         sidebar.IsFolded = File.Exists(FoldPreference);
@@ -85,7 +86,7 @@ internal sealed partial class StudioWindow : MatWindow
         var main = new Grid { RowDefinitions = new RowDefinitions("*,Auto") };
         main.Children.Add(page);
         message.TextWrapping = TextWrapping.Wrap;
-        notice = Ui.Card(Ui.Columns("*,Auto", message, Ui.Button("Schließen", null, () => ShowMessage(""), "flat")), 9);
+        notice = Ui.Card(Ui.Columns("*,Auto", message, Ui.Button(T("Schließen", "Close"), null, () => ShowMessage(""), "flat")), 9);
         notice.Margin = new Thickness(16, 0, 16, 10); notice.IsVisible = false;
         Grid.SetRow(notice, 1); main.Children.Add(notice);
         var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
@@ -158,6 +159,9 @@ internal sealed partial class StudioWindow : MatWindow
     /// <summary>The page "Einstellungen" (the tray's "Einstellungen …").</summary>
     internal void ShowSettings() => Navigate(destinations[3]);
 
+    /// <summary>A page by its place in the menu (0 Aufnahmestudio, 1 Mediathek, 2 MatCloud, 3 Einstellungen, 4 Über ThixShot), for the tests.</summary>
+    internal void ShowPage(int index) => Navigate(destinations[index]);
+
     private void Quit()
     {
         if (ExitRequested is { } exit) { exit(this, EventArgs.Empty); return; }
@@ -191,6 +195,16 @@ internal sealed partial class StudioWindow : MatWindow
         Navigate(destination);
     }
 
+    // A page is named by its German name (the key); this is what the menu shows of it.
+    private static string Shown(string destination) => destination switch
+    {
+        "Aufnahmestudio" => T("Aufnahmestudio", "Capture studio"),
+        "Mediathek" => T("Mediathek", "Library"),
+        "Einstellungen" => T("Einstellungen", "Settings"),
+        "Über ThixShot" => T("Über ThixShot", "About ThixShot"),
+        _ => destination
+    };
+
     private void Navigate(string title)
     {
         if (busy) return;
@@ -202,7 +216,7 @@ internal sealed partial class StudioWindow : MatWindow
     {
         pageGeneration++;
         ClearImages();
-        foreach (var item in sidebar.Items) item.IsCurrent = item.Label == current;
+        foreach (var item in sidebar.Items) item.IsCurrent = (item.Tag as string ?? item.Label) == current;
         if (sidebar.Settings != null) sidebar.Settings.IsCurrent = current == destinations[3];
         sidebar.UpdateVersion = pendingVersion;
         RefreshFoot();
@@ -230,7 +244,7 @@ internal sealed partial class StudioWindow : MatWindow
         if (busy) return;
         busy = true; ((Control)Content!).IsEnabled = false; ShowMessage("");
         try { await action(); }
-        catch (OperationCanceledException) { ShowMessage("Vorgang abgebrochen."); }
+        catch (OperationCanceledException) { ShowMessage(T("Vorgang abgebrochen.", "Operation canceled.")); }
         catch (Exception error) { ShowMessage(error.GetBaseException().Message); }
         finally
         {
@@ -242,7 +256,7 @@ internal sealed partial class StudioWindow : MatWindow
     private static string FoldPreference => Path.Combine(UserFiles.DirectoryPath, "sidebar-folded");
     private void RefreshFoot()
     {
-        var label = CloudService.IsConnected ? "MatCloud verbunden" : "Mit Cloud verbinden";
+        var label = CloudService.IsConnected ? T("MatCloud verbunden", "MatCloud connected") : T("Mit Cloud verbinden", "Connect to cloud");
         var cloud = Ui.Button(label, "cloud", () => Navigate(destinations[2]), "flat");
         if (sidebar.IsFolded) cloud.Content = Ui.Icon("cloud");
         ToolTip.SetTip(cloud, label);
@@ -260,48 +274,48 @@ internal sealed partial class StudioWindow : MatWindow
             if (video == setting) button.Use(Button.BackgroundProperty,"Mat.AccentSoft").Use(Button.BorderBrushProperty,"Mat.Accent");
             modes.Children.Add(button);
         }
-        var title = new TextBlock { Text = "Aufnahmestudio", VerticalAlignment = VerticalAlignment.Center }.Themed("MatText.PageTitle");
+        var title = new TextBlock { Text = T("Aufnahmestudio", "Capture studio"), VerticalAlignment = VerticalAlignment.Center }.Themed("MatText.PageTitle");
         var heading = Ui.Columns("*,Auto", title, modes);
         var main = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto"), Margin = new Thickness(24,21,20,15), RowSpacing = 14 };
         main.Children.Add(heading);
-        var count = Ui.Text($"{items.Count} {(items.Count == 1 ? "Aufnahme" : "Aufnahmen")}", 13, Ui.Muted);
-        var section = Ui.Columns("*,Auto", Ui.Text("Letzte Aufnahmen",14,weight:FontWeight.SemiBold), count);
+        var count = Ui.Text(items.Count == 1 ? T("1 Aufnahme", "1 capture") : F("{0} Aufnahmen", "{0} captures", items.Count), 13, Ui.Muted);
+        var section = Ui.Columns("*,Auto", Ui.Text(T("Letzte Aufnahmen", "Recent captures"),14,weight:FontWeight.SemiBold), count);
         Grid.SetRow(section,1); main.Children.Add(section);
         var latest = items.Take(8).ToList();
         if (studioSelection is not null && !latest.Any(item => item.Path == studioSelection)) studioSelection = null;
         var recentList = MediaList(latest, latest);
         Control recent = items.Count == 0 ? EmptyLibrary(false) : recentList;
         Grid.SetRow(recent,2); main.Children.Add(recent);
-        var library = Ui.Button("Mediathek öffnen","library",() => Navigate(destinations[1]));
+        var library = Ui.Button(T("Mediathek öffnen", "Open library"),"library",() => Navigate(destinations[1]));
         library.HorizontalAlignment = HorizontalAlignment.Left;
         Grid.SetRow(library,3); main.Children.Add(library);
 
         var selectRegion = video ? videoRegion : screenshotRegion;
         var preview = new Border { Height = 148, CornerRadius = new CornerRadius(MatTokens.Size.RadiusLg),
             ClipToBounds = true, Child = new StudioPreview { Region = selectRegion, Video = video } };
-        var sample = video ? Ui.Button("Beispielvideo anlegen", "edit", () => Run(EditSampleVideoAsync)) :
-            Ui.Button("Beispielbild bearbeiten", "edit", () => Run(EditSampleAsync));
-        if (video) ToolTip.SetTip(sample,"Demo in die Mediathek übernehmen und ihre Zoomspur bearbeiten");
+        var sample = video ? Ui.Button(T("Beispielvideo anlegen", "Create sample video"), "edit", () => Run(EditSampleVideoAsync)) :
+            Ui.Button(T("Beispielbild bearbeiten", "Edit sample image"), "edit", () => Run(EditSampleAsync));
+        if (video) ToolTip.SetTip(sample,T("Demo in die Mediathek übernehmen und ihre Zoomspur bearbeiten", "Add the demo to the library and edit its zoom track"));
         sample.HorizontalAlignment = HorizontalAlignment.Left;
         var controls = Ui.Stack(12, preview, sample, Rule(),
-            new TextBlock { Text = video ? "Videoaufnahme" : "Screenshot" }.Themed("MatText.SectionTitle"));
-        var source = Ui.Choices(["Gesamter Hauptbildschirm", "Bereich aufziehen"], selectRegion ? 1 : 0, i =>
+            new TextBlock { Text = video ? T("Videoaufnahme", "Video capture") : "Screenshot" }.Themed("MatText.SectionTitle"));
+        var source = Ui.Choices([T("Gesamter Hauptbildschirm", "Entire main screen"), T("Bereich aufziehen", "Drag an area")], selectRegion ? 1 : 0, i =>
         {
             if (video) videoRegion = i == 1;
             else screenshotRegion = i == 1;
             RefreshPage();
         });
-        var timer = Ui.Choices(["Keine Verzögerung","3 Sekunden","5 Sekunden","10 Sekunden"],Array.IndexOf(Delays,delay),i => delay = Delays[i]);
-        controls.Children.Add(Ui.Stack(4, new TextBlock { Text = "Aufnahmebereich" }.Themed("MatText.FieldLabel"),source));
-        controls.Children.Add(Ui.Stack(4, new TextBlock { Text = "Zeitverzögerung" }.Themed("MatText.FieldLabel"),timer));
+        var timer = Ui.Choices([T("Keine Verzögerung", "No delay"),T("3 Sekunden", "3 seconds"),T("5 Sekunden", "5 seconds"),T("10 Sekunden", "10 seconds")],Array.IndexOf(Delays,delay),i => delay = Delays[i]);
+        controls.Children.Add(Ui.Stack(4, new TextBlock { Text = T("Aufnahmebereich", "Capture area") }.Themed("MatText.FieldLabel"),source));
+        controls.Children.Add(Ui.Stack(4, new TextBlock { Text = T("Zeitverzögerung", "Delay") }.Themed("MatText.FieldLabel"),timer));
         if (video)
         {
-            controls.Children.Add(Ui.Check("Fokus-Zoom", focusZoom, value => focusZoom = value));
-            controls.Children.Add(Ui.Check("Mauszeiger anzeigen", showCursor, value => showCursor = value));
-            controls.Children.Add(Ui.Check("Systemton aufnehmen", systemAudio, value => systemAudio = value));
+            controls.Children.Add(Ui.Check(T("Fokus-Zoom", "Focus zoom"), focusZoom, value => focusZoom = value));
+            controls.Children.Add(Ui.Check(T("Mauszeiger anzeigen", "Show mouse pointer"), showCursor, value => showCursor = value));
+            controls.Children.Add(Ui.Check(T("Systemton aufnehmen", "Record system audio"), systemAudio, value => systemAudio = value));
         }
-        var capture = Ui.Button(video ? "Aufnahme starten" : "Screenshot erstellen", video ? "record" : "camera", () => Run(CaptureAsync), "primary");
-        if (selectRegion) ToolTip.SetTip(capture, "ThixShot ausblenden und den Bereich direkt auf dem Bildschirm aufziehen.");
+        var capture = Ui.Button(video ? T("Aufnahme starten", "Start recording") : T("Screenshot erstellen", "Take screenshot"), video ? "record" : "camera", () => Run(CaptureAsync), "primary");
+        if (selectRegion) ToolTip.SetTip(capture, T("ThixShot ausblenden und den Bereich direkt auf dem Bildschirm aufziehen.", "Hide ThixShot and drag the region directly on the screen."));
         capture.HorizontalAlignment = HorizontalAlignment.Left; controls.Children.Add(capture);
         var settings = new ScrollViewer { Content = new Border { Padding = new Thickness(20,22), Child = controls } };
         var inspector = new Border { BorderThickness = new Thickness(1,0,0,0), Child = settings }
@@ -340,8 +354,8 @@ internal sealed partial class StudioWindow : MatWindow
     {
         var icon = new Border { Width = 64, Height = 64, CornerRadius = new CornerRadius(12), HorizontalAlignment = HorizontalAlignment.Center,
             Child = Ui.Icon(filtered ? "search" : "library",30,Ui.Accent) }.Use(Border.BackgroundProperty,"Mat.AccentSoft");
-        var title = new TextBlock { Text = filtered ? "Keine Treffer" : "Noch keine Aufnahmen", HorizontalAlignment = HorizontalAlignment.Center }.Themed("MatText.SectionTitle");
-        var hint = new TextBlock { Text = filtered ? "Suchtext oder Filter ändern." : "Gespeicherte Screenshots und Videos erscheinen hier.",
+        var title = new TextBlock { Text = filtered ? T("Keine Treffer", "No results") : T("Noch keine Aufnahmen", "No captures yet"), HorizontalAlignment = HorizontalAlignment.Center }.Themed("MatText.SectionTitle");
+        var hint = new TextBlock { Text = filtered ? T("Suchtext oder Filter ändern.", "Change the search text or filter.") : T("Gespeicherte Screenshots und Videos erscheinen hier.", "Saved screenshots and videos appear here."),
             TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap }.Themed("MatText.Muted");
         var panel = Ui.Stack(10,icon,title,hint);
         panel.VerticalAlignment = VerticalAlignment.Center; panel.HorizontalAlignment = HorizontalAlignment.Center;
@@ -367,7 +381,7 @@ internal sealed partial class StudioWindow : MatWindow
             // The floating palette must stay hidden. Its topmost native owner would also raise this editor.
             path = await editor.ShowStandaloneAsync();
         }
-        if (path != null) { selectedPath = path; ShowMessage($"Gespeichert · {Path.GetFileName(path)}"); }
+        if (path != null) { selectedPath = path; ShowMessage(F("Gespeichert · {0}", "Saved · {0}", Path.GetFileName(path))); }
     }
 }
 

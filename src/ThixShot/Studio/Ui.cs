@@ -104,11 +104,11 @@ internal static class Ui
     /// <summary>Asks before a capture is deleted for good; the dialog belongs to <paramref name="owner"/> (the studio or an editor).</summary>
     public static async Task<bool> ConfirmDeleteAsync(Window owner, string name)
     {
-        var content = Stack(14, new TextBlock { Text = "Aufnahme endgültig löschen?" }.Themed("MatText.SectionTitle"),
+        var content = Stack(14, new TextBlock { Text = T("Aufnahme endgültig löschen?", "Delete capture permanently?") }.Themed("MatText.SectionTitle"),
             new TextBlock { Text = name, TextWrapping = TextWrapping.Wrap }.Themed("MatText.Muted"));
-        var confirm = Dialog("Löschen bestätigen", content);
-        var keep = Button("Behalten", null, () => confirm.Close(false));
-        content.Children.Add(Row(18, keep, Button("Löschen", "trash", () => confirm.Close(true), "danger")));
+        var confirm = Dialog(T("Löschen bestätigen", "Confirm deletion"), content);
+        var keep = Button(T("Behalten", "Keep"), null, () => confirm.Close(false));
+        content.Children.Add(Row(18, keep, Button(T("Löschen", "Delete"), "trash", () => confirm.Close(true), "danger")));
         confirm.Opened += (_, _) => keep.Focus();
         return await confirm.ShowDialog<bool>(owner);
     }

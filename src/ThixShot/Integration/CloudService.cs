@@ -22,7 +22,7 @@ public static class CloudService
         await ConnectionLock.WaitAsync(ct);
         try
         {
-            if (IsConnected) throw new InvalidOperationException("Trenne zuerst die bestehende Cloud-Verbindung.");
+            if (IsConnected) throw new InvalidOperationException(T("Trenne zuerst die bestehende Cloud-Verbindung.", "Disconnect the existing cloud connection first."));
             using var anonymous = Client(server, null);
             var request = new DeviceLinkRequest(Environment.MachineName, OperatingSystem.IsMacOS() ? "macOS" : "Windows",
                 UpdateService.DisplayVersion, CloudApps.Shot);
@@ -31,7 +31,7 @@ public static class CloudService
                 !string.IsNullOrEmpty(verification.UserInfo) ||
                 !(verification.Scheme == Uri.UriSchemeHttps || (verification.Scheme == Uri.UriSchemeHttp && verification.IsLoopback)))
             {
-                throw new InvalidDataException("Die Cloud hat eine ungültige Anmeldeadresse geliefert.");
+                throw new InvalidDataException(T("Die Cloud hat eine ungültige Anmeldeadresse geliefert.", "The cloud returned an invalid sign-in address."));
             }
             onCode(start.Code, verification);
             var login = await anonymous.WaitForLinkAsync(start, ct);
@@ -39,7 +39,7 @@ public static class CloudService
             try
             {
                 if (login.Account.App != CloudApps.Shot || string.IsNullOrWhiteSpace(login.Token))
-                    throw new UnauthorizedAccessException("Die Anmeldung gehört zu einer anderen App.");
+                    throw new UnauthorizedAccessException(T("Die Anmeldung gehört zu einer anderen App.", "The sign-in belongs to another app."));
                 await authorized.GetDriveQuotaAsync(ct); // Checks the app grant and whether Drive is enabled.
                 var encrypted = CloudCredentials.Store(server, login.Token);
                 UserFiles.Write(ConnectionFile, JsonSerializer.Serialize(new Connection(server, encrypted)));
@@ -54,7 +54,7 @@ public static class CloudService
         }
         catch (CloudException ex) when (ex.StatusCode == HttpStatusCode.BadRequest && ex.Field == "app")
         {
-            throw new InvalidOperationException("Dieser Server kennt ThixShot noch nicht. Die MatCloud benötigt die App-Freigabe für „shot“.", ex);
+            throw new InvalidOperationException(T("Dieser Server kennt ThixShot noch nicht. Die MatCloud benötigt die App-Freigabe für „shot“.", "This server does not know ThixShot yet. MatCloud needs the app approval for “shot”."), ex);
         }
         finally { ConnectionLock.Release(); }
     }
@@ -88,16 +88,16 @@ public static class CloudService
         await ConnectionLock.WaitAsync(ct);
         try
         {
-            var connection = Load() ?? throw new UnauthorizedAccessException("Verbinde zuerst dein MatCloud-Konto.");
+            var connection = Load() ?? throw new UnauthorizedAccessException(T("Verbinde zuerst dein MatCloud-Konto.", "Connect your MatCloud account first."));
             using var client = AuthorizedClient(connection);
             try
             {
                 var quota = await client.GetDriveQuotaAsync(ct);
                 await using var source = await MediaLibrary.OpenExportAsync(filePath, ct);
                 var size = source.Length;
-                if (size == 0) throw new InvalidDataException("Die Aufnahme ist leer.");
+                if (size == 0) throw new InvalidDataException(T("Die Aufnahme ist leer.", "The capture is empty."));
                 if (size > quota.MaxFileBytes || (quota.QuotaBytes is long limit && size > limit - quota.UsedBytes))
-                    throw new IOException("Die Aufnahme überschreitet das Dateilimit oder den freien Speicher deiner MatCloud.");
+                    throw new IOException(T("Die Aufnahme überschreitet das Dateilimit oder den freien Speicher deiner MatCloud.", "The capture exceeds the file limit or the free storage of your MatCloud."));
                 var folderId = await GetFolderAsync(client, ct);
                 await client.UploadDriveFileAsync(folderId, Path.GetFileName(filePath), source, DriveNameConflict.Rename, ct,
                     progress is null ? null : new ByteProgress(progress, size));
@@ -131,7 +131,7 @@ public static class CloudService
     {
         if (!File.Exists(ConnectionFile)) return null;
         return JsonSerializer.Deserialize<Connection>(File.ReadAllText(ConnectionFile))
-            ?? throw new InvalidDataException("Die gespeicherte Cloud-Verbindung ist unvollständig.");
+            ?? throw new InvalidDataException(T("Die gespeicherte Cloud-Verbindung ist unvollständig.", "The saved cloud connection is incomplete."));
     }
 
     private static MatCloudClient AuthorizedClient(Connection connection)
@@ -151,7 +151,7 @@ public static class CloudService
             uri.Query.Length != 0 || uri.Fragment.Length != 0 ||
             !(uri.Scheme == Uri.UriSchemeHttps || (uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback)))
         {
-            throw new ArgumentException("Gib die HTTPS-Adresse deiner MatCloud ein.");
+            throw new ArgumentException(T("Gib die HTTPS-Adresse deiner MatCloud ein.", "Enter the HTTPS address of your MatCloud."));
         }
         return uri.AbsoluteUri.TrimEnd('/');
     }

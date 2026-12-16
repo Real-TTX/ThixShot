@@ -8,7 +8,7 @@ internal static class MacVideoEditor
     internal static async Task<VideoInfo> InspectAsync(string path, CancellationToken token)
     {
         string result = await RunAsync(["inspect", path], null, null, token).ConfigureAwait(false);
-        return JsonSerializer.Deserialize<VideoInfo>(result, JsonSerializerOptions.Web) ?? throw new InvalidDataException("Ungültige Videoinformationen.");
+        return JsonSerializer.Deserialize<VideoInfo>(result, JsonSerializerOptions.Web) ?? throw new InvalidDataException(T("Ungültige Videoinformationen.", "Invalid video information."));
     }
 
     internal static async Task<byte[]> FrameAsync(string path, double seconds, CancellationToken token)

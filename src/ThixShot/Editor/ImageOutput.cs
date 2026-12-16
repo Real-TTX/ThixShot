@@ -11,12 +11,12 @@ internal static class ImageOutput
 {
     internal static void SaveCrop(string source, SKRectI area, string destination)
     {
-        using var desktop = SKBitmap.Decode(source) ?? throw new InvalidDataException("Der Bildschirm konnte nicht gelesen werden.");
+        using var desktop = SKBitmap.Decode(source) ?? throw new InvalidDataException(T("Der Bildschirm konnte nicht gelesen werden.", "The screen could not be read."));
         using var crop = new SKBitmap();
         if (area.Width < 2 || area.Height < 2 || area.Left < 0 || area.Top < 0 ||
             area.Right > desktop.Width || area.Bottom > desktop.Height || !desktop.ExtractSubset(crop, area))
-            throw new InvalidDataException("Der gewählte Ausschnitt liegt außerhalb der Aufnahme.");
-        using var png = crop.Encode(SKEncodedImageFormat.Png, 100) ?? throw new IOException("Der Ausschnitt konnte nicht gespeichert werden.");
+            throw new InvalidDataException(T("Der gewählte Ausschnitt liegt außerhalb der Aufnahme.", "The selected area lies outside the capture."));
+        using var png = crop.Encode(SKEncodedImageFormat.Png, 100) ?? throw new IOException(T("Der Ausschnitt konnte nicht gespeichert werden.", "The selected area could not be saved."));
         using var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None);
         png.SaveTo(output);
     }

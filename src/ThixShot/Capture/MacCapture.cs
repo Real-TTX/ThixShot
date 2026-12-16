@@ -33,7 +33,7 @@ internal static class MacCapture
         var start = new ProcessStartInfo("/usr/sbin/screencapture") { UseShellExecute = false, RedirectStandardError = true };
         foreach (var arg in new[] { "-i", "-s", "-x", "-t", "png", path }) start.ArgumentList.Add(arg);
         start.Environment["LC_ALL"] = "C";
-        using var process = Process.Start(start) ?? throw new IOException("Die macOS-Ausschnittsauswahl konnte nicht geöffnet werden.");
+        using var process = Process.Start(start) ?? throw new IOException(T("Die macOS-Ausschnittsauswahl konnte nicht geöffnet werden.", "The macOS area selection could not be opened."));
         var error = process.StandardError.ReadToEndAsync();
         try
         {
@@ -51,7 +51,7 @@ internal static class MacCapture
             error.Contains("cancelled", StringComparison.OrdinalIgnoreCase) || error.Contains("canceled", StringComparison.OrdinalIgnoreCase)))
             return null;
         if (exitCode != 0 || !File.Exists(path))
-            throw new IOException(string.IsNullOrWhiteSpace(error) ? "macOS konnte den gewählten Ausschnitt nicht speichern." : error);
+            throw new IOException(string.IsNullOrWhiteSpace(error) ? T("macOS konnte den gewählten Ausschnitt nicht speichern.", "macOS could not save the selected area.") : error);
         return ReadScreenshotBounds(path);
     }
 
@@ -62,21 +62,21 @@ internal static class MacCapture
         // The system utility has exited here, so a missing IEND is a failed capture.
         ReadOnlySpan<byte> pngEnd = [0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130];
         Span<byte> tail = stackalloc byte[pngEnd.Length];
-        if (file.Length < tail.Length) throw new InvalidDataException("Die Bildschirmaufnahme ist unvollständig.");
+        if (file.Length < tail.Length) throw new InvalidDataException(T("Die Bildschirmaufnahme ist unvollständig.", "The screen capture is incomplete."));
         file.Seek(-tail.Length, SeekOrigin.End);
         file.ReadExactly(tail);
-        if (!tail.SequenceEqual(pngEnd)) throw new InvalidDataException("Die Bildschirmaufnahme ist unvollständig.");
+        if (!tail.SequenceEqual(pngEnd)) throw new InvalidDataException(T("Die Bildschirmaufnahme ist unvollständig.", "The screen capture is incomplete."));
         file.Position = 0;
         using var codec = SKCodec.Create(file);
         if (codec is null || codec.EncodedFormat != SKEncodedImageFormat.Png || codec.Info.Width <= 0 || codec.Info.Height <= 0)
-            throw new InvalidDataException("Die Bildschirmaufnahme enthält kein gültiges PNG.");
+            throw new InvalidDataException(T("Die Bildschirmaufnahme enthält kein gültiges PNG.", "The screen capture is not a valid PNG."));
         return new CaptureRegion(0, 0, codec.Info.Width, codec.Info.Height);
     }
 
     private const string CoreGraphics = "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics";
     [DllImport(CoreGraphics)] [return: MarshalAs(UnmanagedType.I1)] private static extern bool CGPreflightScreenCaptureAccess();
     [DllImport(CoreGraphics)] [return: MarshalAs(UnmanagedType.I1)] private static extern bool CGRequestScreenCaptureAccess();
-    private static UnauthorizedAccessException ScreenAccessDenied() => new("Erlaube ThixShot in den macOS-Systemeinstellungen unter Datenschutz & Sicherheit die Bildschirm- und Systemaudioaufnahme. Öffne ThixShot anschließend erneut.");
+    private static UnauthorizedAccessException ScreenAccessDenied() => new(T("Erlaube ThixShot in den macOS-Systemeinstellungen unter Datenschutz & Sicherheit die Bildschirm- und Systemaudioaufnahme. Öffne ThixShot anschließend erneut.", "In the macOS System Settings, under Privacy & Security, allow ThixShot to record the screen and system audio. Then open ThixShot again."));
 
     public static async Task<IReadOnlyList<InputEvent>> RecordAsync(string path, RecordingOptions options, Task stop, TaskCompletionSource ready)
     {
@@ -96,7 +96,7 @@ internal static class MacCapture
             {
                 await exit.ConfigureAwait(false);
                 CheckResult(process, await error.ConfigureAwait(false));
-                throw new IOException("Die Bildschirmaufnahme konnte nicht gestartet werden.");
+                throw new IOException(T("Die Bildschirmaufnahme konnte nicht gestartet werden.", "The screen recording could not be started."));
             }
             ready.TrySetResult();
             var activity = process.StandardOutput.ReadToEndAsync();
@@ -123,7 +123,7 @@ internal static class MacCapture
             UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true
         };
         foreach (string arg in args) info.ArgumentList.Add(arg);
-        return Process.Start(info) ?? throw new IOException("Die macOS-Bildschirmaufnahme konnte nicht geöffnet werden.");
+        return Process.Start(info) ?? throw new IOException(T("Die macOS-Bildschirmaufnahme konnte nicht geöffnet werden.", "The macOS screen recording could not be opened."));
     }
 
     internal static void CheckResult(Process process, string message)
@@ -131,7 +131,7 @@ internal static class MacCapture
         if (process.ExitCode == 0) return;
         if (process.ExitCode == 77)
             throw ScreenAccessDenied();
-        throw new IOException(string.IsNullOrWhiteSpace(message) ? "macOS hat die Bildschirmaufnahme unterbrochen." : message.Trim());
+        throw new IOException(string.IsNullOrWhiteSpace(message) ? T("macOS hat die Bildschirmaufnahme unterbrochen.", "macOS interrupted the screen recording.") : message.Trim());
     }
 
     internal static void Terminate(Process process)

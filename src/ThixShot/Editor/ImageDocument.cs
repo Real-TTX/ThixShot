@@ -17,7 +17,7 @@ internal sealed class ImageDocument : IDisposable
 
     public ImageDocument(Stream input)
     {
-        Original = SKBitmap.Decode(input) ?? throw new InvalidDataException("Das Bild konnte nicht gelesen werden.");
+        Original = SKBitmap.Decode(input) ?? throw new InvalidDataException(T("Das Bild konnte nicht gelesen werden.", "The image could not be read."));
         Visible = new SKRectI(0, 0, Original.Width, Original.Height);
     }
 

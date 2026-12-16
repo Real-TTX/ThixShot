@@ -31,20 +31,20 @@ internal sealed class EditorClosePrompt
                 if (!editor.IsVisible) return;
                 var prompt = new MatWindow
                 {
-                    Title = "Änderungen speichern?", Width = 490, SizeToContent = SizeToContent.Height,
+                    Title = T("Änderungen speichern?", "Save changes?"), Width = 490, SizeToContent = SizeToContent.Height,
                     CanResize = false, ShowInTaskbar = false, ShowActivated = true,
                     WindowStartupLocation = WindowStartupLocation.CenterOwner
                 };
                 dialog = prompt;
-                var save = Ui.Button("Speichern", "save", () => prompt.Close(Choice.Save), "primary");
-                var keep = Ui.Button("Weiter bearbeiten", null, () => prompt.Close(Choice.Continue));
+                var save = Ui.Button(T("Speichern", "Save"), "save", () => prompt.Close(Choice.Save), "primary");
+                var keep = Ui.Button(T("Weiter bearbeiten", "Keep editing"), null, () => prompt.Close(Choice.Continue));
                 keep.IsCancel = true;
-                var remove = Ui.Button("Verwerfen", null, () => prompt.Close(Choice.Discard));
+                var remove = Ui.Button(T("Verwerfen", "Discard"), null, () => prompt.Close(Choice.Discard));
                 remove.Margin = new Thickness(8, 0, 0, 0);
                 var details = Ui.Text(message, 14, Ui.Muted);
                 details.TextWrapping = TextWrapping.Wrap;
                 prompt.Content = new Border { Padding = new Thickness(22),
-                    Child = Ui.Stack(14, Ui.Text("Änderungen speichern?", 19, weight: FontWeight.SemiBold),
+                    Child = Ui.Stack(14, Ui.Text(T("Änderungen speichern?", "Save changes?"), 19, weight: FontWeight.SemiBold),
                         details, Ui.Row(8, save, keep, remove)) }.Use(Border.BackgroundProperty, "Mat.Surface");
                 var answer = prompt.ShowDialog<Choice>(editor);
                 prompt.Activate();

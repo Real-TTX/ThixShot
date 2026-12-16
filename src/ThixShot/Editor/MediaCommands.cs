@@ -19,7 +19,7 @@ internal static class CaptureName
     {
         var box = new TextBox { Text = name, MaxLength = 150, Width = 300, VerticalAlignment = VerticalAlignment.Center };
         AutomationProperties.SetName(box, "Name");
-        ToolTip.SetTip(box, "Name der Aufnahme – mit Enter umbenennen");
+        ToolTip.SetTip(box, T("Name der Aufnahme – mit Enter umbenennen", "Name of the capture – press Enter to rename"));
         string committed = name;
         bool renaming = false;
         async Task Commit()

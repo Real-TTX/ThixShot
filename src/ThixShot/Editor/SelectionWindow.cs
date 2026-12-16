@@ -23,7 +23,7 @@ internal sealed class SelectionWindow : Window
     {
         this.gesture = gesture;
         this.monitor = monitor;
-        Title = "Aufnahmebereich auswählen · ThixShot";
+        Title = T("Aufnahmebereich auswählen · ThixShot", "Choose capture area · ThixShot");
         Topmost = true;
         ShowInTaskbar = false;
         ShowActivated = monitor.IsPrimary;
@@ -43,7 +43,7 @@ internal sealed class SelectionWindow : Window
             Padding = new Thickness(12, 7), Margin = new Thickness(0, 20, 0, 0),
             VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Center,
             IsHitTestVisible = false, IsVisible = monitor.IsPrimary,
-            Child = new TextBlock { Text = "Bereich aufziehen  ·  Esc zum Abbrechen", Foreground = Brushes.White, FontSize = 13 }
+            Child = new TextBlock { Text = T("Bereich aufziehen  ·  Esc zum Abbrechen", "Drag an area  ·  Esc to cancel"), Foreground = Brushes.White, FontSize = 13 }
         };
         Content = new Grid { Children = { surface, hint } };
         Opened += (_, _) => SelectionOverlayPlacement.Cover(this, monitor.Bounds);
@@ -58,13 +58,13 @@ internal sealed class SelectionWindow : Window
     {
         Dispatcher.UIThread.VerifyAccess();
         token.ThrowIfCancellationRequested();
-        var primary = screens.Primary ?? throw new InvalidOperationException("Der Hauptbildschirm ist nicht verfügbar.");
+        var primary = screens.Primary ?? throw new InvalidOperationException(T("Der Hauptbildschirm ist nicht verfügbar.", "The main screen is not available."));
         var monitors = desktopBounds.HasValue
             ? screens.All.OrderByDescending(screen => screen.IsPrimary).DistinctBy(screen => screen.Bounds).OrderBy(screen => screen.IsPrimary).ToArray()
             : [primary];
         if (desktopBounds is { } desktop && monitors.Select(monitor => monitor.Bounds).Aggregate((a, b) => a.Union(b)) !=
             new PixelRect(desktop.X, desktop.Y, desktop.Width, desktop.Height))
-            throw new InvalidOperationException("Die Bildschirmanordnung hat sich geändert. Bitte den Bereich erneut auswählen.");
+            throw new InvalidOperationException(T("Die Bildschirmanordnung hat sich geändert. Bitte den Bereich erneut auswählen.", "The screen layout has changed. Please choose the area again."));
 
         var windows = new List<SelectionWindow>();
         var gesture = new SelectionGesture(windows);
@@ -74,14 +74,14 @@ internal sealed class SelectionWindow : Window
         try
         {
             using (var frozen = await Task.Run(() => SKBitmap.Decode(frozenPng) ??
-                throw new InvalidDataException("Das Bildschirmfoto konnte nicht gelesen werden."), token))
+                throw new InvalidDataException(T("Das Bildschirmfoto konnte nicht gelesen werden.", "The screenshot could not be read.")), token))
             {
                 gesture.Size = new PixelSize(frozen.Width, frozen.Height);
                 foreach (var screen in monitors)
                 {
                     var tile = SourceTile(screen.Bounds, desktopBounds, gesture.Size);
                     using var subset = new SKBitmap();
-                    if (!frozen.ExtractSubset(subset, tile)) throw new InvalidDataException("Der Monitor fehlt im Bildschirmfoto.");
+                    if (!frozen.ExtractSubset(subset, tile)) throw new InvalidDataException(T("Der Monitor fehlt im Bildschirmfoto.", "The monitor is missing from the screenshot."));
                     using var pixels = subset.Copy(SKColorType.Bgra8888);
                     var image = new Bitmap(PixelFormats.Bgra8888, AlphaFormat.Opaque, pixels.GetPixels(),
                         new PixelSize(tile.Width, tile.Height), new Vector(96, 96), pixels.RowBytes);
@@ -110,7 +110,7 @@ internal sealed class SelectionWindow : Window
         var tile = SKRectI.Create(screen.X - desktop.X, screen.Y - desktop.Y, screen.Width, screen.Height);
         if (image.Width != desktop.Width || image.Height != desktop.Height || tile.Left < 0 || tile.Top < 0 ||
             tile.Right > image.Width || tile.Bottom > image.Height)
-            throw new InvalidOperationException("Die Bildschirmanordnung stimmt nicht mit dem Bildschirmfoto überein.");
+            throw new InvalidOperationException(T("Die Bildschirmanordnung stimmt nicht mit dem Bildschirmfoto überein.", "The screen layout does not match the screenshot."));
         return tile;
     }
 

@@ -9,4 +9,7 @@ internal sealed record AppSettings
     /// in the background shows the window. On by default: ThixShot waits in the background for the next capture.
     /// </summary>
     public bool MinimizeToTray { get; init; } = true;
+
+    /// <summary>The language of ThixShot (Einstellungen › Allgemein › Sprache): "de", "en" or null (the system). It takes effect at the next start.</summary>
+    public string? Language { get; init; }
 }

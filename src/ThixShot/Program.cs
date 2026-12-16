@@ -24,6 +24,8 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // a restart for another language (Einstellungen › Sprache): the new process waits until the old one has ended, so it is the one instance
+        args = MatRestart.WaitForPrevious(args);
         if (InstallerOptions.RunSetup(args, Console.Out, Console.Error) is { } exitCode)
         {
             return exitCode;
@@ -81,7 +83,8 @@ public sealed class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
-        MatText.Language = "de";
+        // German or English (the system, or the setting Language): MatDesktop's texts and the windows follow this one choice
+        ApplyLanguage(LanguageForTests ?? SettingsService.Get().Language);
         using var icon = AssetLoader.Open(new Uri("avares://ThixShot/Assets/ThixShot.ico"));
         MatTheme.Install(this, new MatThemeOptions(Accent, AccentText: AccentText, Appearance: StudioAppearance.Current) { Icon = new WindowIcon(icon) });
         // the menu of the program on macOS: Über ThixShot and Einstellungen of the studio
@@ -139,6 +142,19 @@ public sealed class App : Application
         var startHidden = (args.Contains(AutostartService.StartupArgument) || args.Contains(TrayArgument)) && TrayBehavior.MinimizeToTray;
         if (!startHidden)
             ShowStudio();
+    }
+
+    /// <summary>The language the tests run in, whatever the system and the settings say (set before the test app starts; else an English runner of CI starts the app in English).</summary>
+    internal static string? LanguageForTests { get; set; }
+
+    /// <summary>Sets the language of the process (null = the system); at the start, and in the tests.</summary>
+    public static string ApplyLanguage(string? setting) => MatLanguage.Apply(setting);
+
+    /// <summary>"Jetzt neu starten" of the setting Language: a new process waits for this one, which ends as Beenden does.</summary>
+    public void Restart()
+    {
+        if (MatRestart.Start())
+            ExitApplication();
     }
 
     private void ShowStudio() => ShowStudio(null);

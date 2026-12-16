@@ -17,6 +17,8 @@
     <!-- the install options (SETUP-08): read by InstallerOptions, published by CI as "installer" of the update manifest -->
     <EmbeddedResource Include="installer.json" LogicalName="installer.json" />
     <InternalsVisibleTo Include="ThixShot.Tests" />
+    <!-- German and English (MatDesign docs/LANGUAGES.md): T("Speichern", "Save") and F(...) everywhere in the program -->
+    <Using Include="MatDesktop.MatLanguage" Static="true" />
   </ItemGroup>
   <Import Project="../../native/Capture.targets" Condition="Exists('../../native/Capture.targets')" />
 </Project>

@@ -110,13 +110,18 @@ internal sealed partial class StudioWindow
             i => Run(() => { StudioAppearance.Change((MatAppearance)i); return Task.CompletedTask; }));
         appearance.MinWidth = 170;
         AutomationProperties.SetName(appearance, "Erscheinungsbild");
+        // "Sprache": kept in the settings, in force after a restart ("Jetzt neu starten" starts ThixShot again)
+        var language = new MatLanguageRow { ShowLine = false };
+        language.Show(SettingsService.Get().Language);
+        language.LanguageChanged += (_, value) => SettingsService.Update(settings => settings with { Language = value });
+        language.RestartRequested += (_, _) => (Application.Current as App)?.Restart();
         var system = Ui.Stack(0, new MatSettingRow { Title = "Bei der Anmeldung starten",
             Description = OperatingSystem.IsMacOS()
                 ? "ThixShot startet mit deiner Anmeldung in der Menüleiste – ohne „Anwendung ins Tray minimieren“ mit dem Aufnahmestudio."
                 : "ThixShot startet mit deiner Anmeldung im Infobereich der Taskleiste – ohne „Anwendung ins Tray minimieren“ mit dem Aufnahmestudio.",
             Content = automatic },
             new MatSettingRow { Title = TrayBehavior.Title, Description = TrayBehavior.Description, Content = tray },
-            new MatSettingRow { Title = "Erscheinungsbild", Content = appearance, BorderThickness = new Thickness(0) });
+            new MatSettingRow { Title = "Erscheinungsbild", Content = appearance }, language);
         var autoUpdate = SettingSwitch("Updates automatisch installieren", UpdateService.AutoUpdate, value => UpdateService.AutoUpdate = value);
         autoUpdate.IsEnabled = UpdateService.CanUpdate;
         var check = Ui.Button("Nach Updates suchen", "download", () => Run(async () =>

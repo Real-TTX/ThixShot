@@ -49,7 +49,9 @@ jobs:
           - { os: windows-latest, rid: win-x64 }
           - { os: macos-15, rid: osx-arm64 }
           - { os: macos-15-intel, rid: osx-x64 }
-    runs-on: ${{ matrix.os }}
+    # macOS: the Mac mini (self-hosted runner, /Volumes/Data/actions-runner there) for pushes and manual runs, osx-x64 cross-compiled on
+    # Apple Silicon; pull requests stay on GitHub's macOS (matrix.os), so code from a fork never runs on the Mac mini.
+    runs-on: ${{ (matrix.rid == 'win-x64' || github.event_name == 'pull_request') && matrix.os || fromJSON('["self-hosted","macOS","ARM64","mac-mini"]') }}
     env:
       CHANNEL: ${{ needs.version.outputs.channel }}
       BUILD_DATE: ${{ needs.version.outputs.date }}

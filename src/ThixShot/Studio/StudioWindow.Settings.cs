@@ -134,6 +134,15 @@ internal sealed partial class StudioWindow
         check.IsEnabled = UpdateService.CanUpdate;
         var update = Ui.Stack(0, new MatSettingRow { Title = T("Updates automatisch installieren", "Install updates automatically"), Content = autoUpdate,
             Description = T("Lädt neue Versionen im Leerlauf. ThixShot startet nach der Installation neu.", "Downloads new versions while idle. ThixShot restarts after the installation.") });
+        // an app MatLauncher installed: its updates come from there (MatLauncher docs/MANAGED-APPS.md, LauncherLink)
+        if (LauncherLink.IsManaged)
+        {
+            update.Children.Insert(0, new MatSettingRow { Title = T("Updates kommen über den MatLauncher", "Updates come through MatLauncher"),
+                Description = T("Der MatLauncher hat diese App installiert und hält sie aktuell. Er spielt ein Update ein, sobald die App geschlossen ist.",
+                    "MatLauncher installed this app and keeps it up to date. It installs an update as soon as the app is closed."),
+                Content = Ui.Button(T("Im MatLauncher öffnen", "Open in MatLauncher"), "external", () => LauncherLink.ShowInLauncher()) });
+        }
+
         var buttons = Ui.Row(8);
         if (pendingVersion != null) buttons.Children.Add(Ui.Button(F("{0} installieren", "Install {0}", pendingVersion), "download", () => Run(InstallUpdateAsync), "primary"));
         buttons.Children.Add(check);

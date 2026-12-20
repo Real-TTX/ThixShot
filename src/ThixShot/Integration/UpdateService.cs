@@ -19,7 +19,7 @@ public static class UpdateService
     private static int _installing;
 
     public static string DisplayVersion { get; } = Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "local";
-    public static bool CanUpdate => Channel is "release" or "nightly" && PackageInstaller.IsInstalled;
+    public static bool CanUpdate => Channel is "release" or "nightly" && PackageInstaller.IsInstalled && !LauncherLink.IsManaged;
     public static bool AutoUpdate
     {
         get => File.Exists(OptInFile);

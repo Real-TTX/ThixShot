@@ -57,6 +57,9 @@ cat > "$app/Contents/Info.plist" <<PLIST
 </dict></plist>
 PLIST
 plutil -lint "$app/Contents/Info.plist"
+# A UUID of its own, before signing: with the one of every .NET program macOS takes the app for another one and never asks for "Lokales Netzwerk" (Apple TN3179).
+perl "$root/scripts/macho-uuid.pl" "$bin/ThixShot" "de.thixapps.thixshot/$rid"
+
 codesign --force --sign - "$bin/ThixShotCapture"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"

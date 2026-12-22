@@ -6,6 +6,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using MatDesktop;
+using ThixShot.Integration;
 using ThixShot.Library;
 using ThixShot.Studio;
 
@@ -33,9 +34,26 @@ public sealed class PageTests
             StudioTests.Click(studio, "Mit Cloud verbinden");
             var server = Assert.Single(studio.GetVisualDescendants().OfType<MatFormField>());
             Assert.Equal("Adresse deiner MatCloud", server.Label);
-            Assert.IsType<TextBox>(server.Content);
+            Assert.Equal("https://matcloud.info", Assert.IsType<TextBox>(server.Content).Text); // nobody has to know the address
         }
         finally { StudioAppearance.Change(original); StudioTests.End(studio); }
+    }
+
+    [AvaloniaFact]
+    public void The_cloud_page_keeps_the_address_of_a_cloud_used_before()
+    {
+        CloudService.RememberAddress("https://cloud.example.com"); // as after disconnecting
+        SettingsService.ReloadForTests(); // it is saved, not only in memory
+        var studio = new StudioWindow();
+        try
+        {
+            studio.Show();
+            studio.ShowPage(2);
+            studio.UpdateLayout();
+            var server = Assert.Single(studio.GetVisualDescendants().OfType<MatFormField>());
+            Assert.Equal("https://cloud.example.com", Assert.IsType<TextBox>(server.Content).Text);
+        }
+        finally { StudioTests.End(studio); SettingsService.Update(settings => settings with { CloudAddress = null }); }
     }
 
     [AvaloniaFact]

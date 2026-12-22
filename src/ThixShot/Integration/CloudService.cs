@@ -8,6 +8,9 @@ namespace ThixShot.Integration;
 
 public static class CloudService
 {
+    /// <summary>The cloud a sign-in starts with while none was used yet; a MatCloud of one's own is typed over it.</summary>
+    public const string DefaultServerUrl = "https://matcloud.info";
+
     private sealed record Connection(string Server, string EncryptedToken);
     private static readonly SemaphoreSlim ConnectionLock = new(1);
     private static readonly HttpClientHandler Transport = new() { AllowAutoRedirect = false, UseCookies = false };
@@ -15,6 +18,9 @@ public static class CloudService
 
     public static bool IsConnected => File.Exists(ConnectionFile);
     public static string ServerUrl => Load()?.Server ?? "";
+
+    /// <summary>The address the sign-in starts with: the cloud used before, else <see cref="DefaultServerUrl"/>.</summary>
+    public static string SignInAddress => SettingsService.Get().CloudAddress is { Length: > 0 } used ? used : DefaultServerUrl;
 
     public static async Task ConnectAsync(string serverUrl, Action<string, Uri> onCode, CancellationToken ct = default)
     {
@@ -125,7 +131,11 @@ public static class CloudService
     {
         CloudCredentials.Delete(connection.Server);
         File.Delete(ConnectionFile);
+        RememberAddress(connection.Server);
     }
+
+    /// <summary>The next sign-in starts with this address (<see cref="SignInAddress"/>).</summary>
+    internal static void RememberAddress(string server) => SettingsService.Update(settings => settings with { CloudAddress = server });
 
     private static Connection? Load()
     {
@@ -151,7 +161,7 @@ public static class CloudService
             uri.Query.Length != 0 || uri.Fragment.Length != 0 ||
             !(uri.Scheme == Uri.UriSchemeHttps || (uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback)))
         {
-            throw new ArgumentException(T("Gib die HTTPS-Adresse deiner MatCloud ein.", "Enter the HTTPS address of your MatCloud."));
+            throw new ArgumentException(T("Gib die HTTPS-Adresse deiner MatCloud ein (z. B. https://matcloud.info).", "Enter the HTTPS address of your MatCloud (e.g. https://matcloud.info)."));
         }
         return uri.AbsoluteUri.TrimEnd('/');
     }

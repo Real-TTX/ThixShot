@@ -35,9 +35,10 @@ internal sealed partial class StudioWindow
             { await CloudService.DisconnectAsync(); ShowMessage(T("Cloud-Verbindung getrennt.", "Disconnected from the cloud.")); }))));
             return state;
         }
-        var address = new TextBox { Watermark = "https://cloud.example.com", MinWidth = 300 };
+        var address = new TextBox { Text = CloudService.SignInAddress, Watermark = "https://", MinWidth = 300 };
+        state.Children.Add(Copy(T("Verbinde dieses Gerät mit deinem Konto, um ausgewählte Aufnahmen in MatDrive zu sichern.", "Connect this device to your account to save selected captures to MatDrive.")));
         state.Children.Add(new MatFormField { Label = T("Adresse deiner MatCloud", "Address of your MatCloud"), Content = address,
-            Hint = T("Verbinde dieses Gerät mit deinem Konto, um ausgewählte Aufnahmen in MatDrive zu sichern.", "Connect this device to your account to save selected captures to MatDrive.") });
+            Hint = T("Nur ändern, wenn du eine eigene MatCloud betreibst.", "Change it only if you run a MatCloud of your own.") });
         state.Children.Add(Ui.Row(8, Ui.Button(T("Im Browser anmelden", "Sign in in the browser"), "cloud", () => Run(() => ConnectCloudAsync(address.Text)), "primary")));
         return state;
     }
@@ -45,9 +46,10 @@ internal sealed partial class StudioWindow
     private async Task ConnectCloudAsync(string? initialAddress = null, Window? owner = null)
     {
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
-        var address = new TextBox { Text = initialAddress, Watermark = "https://cloud.example.com" };
-        var field = new MatFormField { Label = T("Adresse deiner MatCloud", "Address of your MatCloud"), Content = address };
-        var feedback = Copy(T("Gib die Adresse deiner MatCloud-Instanz ein.", "Enter the address of your MatCloud instance."));
+        var address = new TextBox { Text = string.IsNullOrWhiteSpace(initialAddress) ? CloudService.SignInAddress : initialAddress, Watermark = "https://" };
+        var field = new MatFormField { Label = T("Adresse deiner MatCloud", "Address of your MatCloud"), Content = address,
+            Hint = T("Nur ändern, wenn du eine eigene MatCloud betreibst.", "Change it only if you run a MatCloud of your own.") };
+        var feedback = Copy(T("Die Anmeldung öffnet sich im Browser.", "The sign-in opens in the browser."));
         var code = new SelectableTextBlock { FontSize = MatTokens.Type.Fs2xl, FontWeight = FontWeight.SemiBold, LetterSpacing = 3 }
             .Use(TextBlock.FontFamilyProperty, "Mat.Mono").Use(TextBlock.ForegroundProperty, "Mat.AccentText");
         var codePanel = PageCard(Ui.Stack(8, Copy(T("Dein Code", "Your code")), code));

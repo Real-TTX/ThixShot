@@ -12,4 +12,7 @@ internal sealed record AppSettings
 
     /// <summary>The language of ThixShot (Einstellungen › Allgemein › Sprache): "de", "en" or null (the system). It takes effect at the next start.</summary>
     public string? Language { get; init; }
+
+    /// <summary>The address of the MatCloud this computer was connected to last: the next sign-in starts with it. Null: none was used yet.</summary>
+    public string? CloudAddress { get; init; }
 }

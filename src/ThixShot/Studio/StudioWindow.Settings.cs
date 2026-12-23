@@ -169,7 +169,8 @@ internal sealed partial class StudioWindow
     private int settingsTab;
     private async Task AutomaticUpdateAsync()
     {
-        if (busy || !IsVisible || !UpdateService.ShouldCheckAutomatically) return;
+        // MatDisplay: the new version could not start while the display of a Mac sleeps; the timer asks again
+        if (busy || !IsVisible || !UpdateService.ShouldCheckAutomatically || !MatDesktop.MatDisplay.IsOn) return;
         try
         {
             var version = await UpdateService.CheckAsync(lifetime.Token);

@@ -54,7 +54,9 @@ internal static class PackageInstaller
                 throw new InvalidDataException(T("Das Update enthält keine gültige ThixShot.app.", "The update does not contain a valid ThixShot.app."));
             await RunAsync("/usr/bin/codesign", ct, "--verify", "--deep", "--strict", bundle);
             ct.ThrowIfCancellationRequested();
-            Launch(StartInfo("/bin/sh", "-c", MacInstall, "ThixShot", runId, current, staging, Path.GetDirectoryName(package)!)).Dispose();
+            // On its own: macOS ends what a program leaves behind, a plain child would never install the update of a ThixShot started at sign-in.
+            if (!MatDetached.Start("/bin/sh", "-c", MacInstall, "ThixShot", runId, current, staging, Path.GetDirectoryName(package)!))
+                throw new IOException(T("Der Installationsprozess konnte nicht gestartet werden.", "The installation process could not be started."));
         }
         catch
         {

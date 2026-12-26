@@ -174,7 +174,7 @@ internal sealed partial class StudioWindow
         try
         {
             var version = await UpdateService.CheckAsync(lifetime.Token);
-            if (version == null || busy || !IsVisible || !UpdateService.ShouldCheckAutomatically) return;
+            if (version == null || busy || !IsVisible || !UpdateService.ShouldCheckAutomatically || !UpdateService.MayInstallAutomatically(version)) return;
             pendingVersion = version;
             Run(InstallUpdateAsync);
         }

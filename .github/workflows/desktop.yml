@@ -132,7 +132,10 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Was die Fenster brauchen
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb openbox dbus-x11 x11-utils imagemagick desktop-file-utils libsecret-1-0 libxtst6 libxi6 libxfixes3 libxrandr2 ffmpeg > /dev/null
+        timeout-minutes: 15
+        run: |
+          . scripts/ci-retry.sh   # install_packages
+          install_packages xvfb openbox dbus-x11 x11-utils imagemagick desktop-file-utils libsecret-1-0 libxtst6 libxi6 libxfixes3 libxrandr2 ffmpeg
       - name: Anwendungs- und Oberflächentests
         run: xvfb-run -a -s '-screen 0 1440x900x24' dotnet test tests/ThixShot.Tests/ThixShot.Tests.csproj -c Release
       - name: Paket erstellen
@@ -176,7 +179,9 @@ jobs:
         with:
           persist-credentials: false
           path: source
-          sparse-checkout: src/ThixShot/installer.json
+          sparse-checkout: |
+            src/ThixShot/installer.json
+            scripts/ci-retry.sh
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v4
         with:
@@ -184,10 +189,12 @@ jobs:
           merge-multiple: true
           path: packages
       - name: Update-Manifest und Release veröffentlichen
+        timeout-minutes: 45
         shell: bash
         working-directory: packages
         run: |
           set -euo pipefail
+          . ../source/scripts/ci-retry.sh   # create_release, retry
           tag="${CHANNEL}-channel"
           sha() { sha256sum "$1" | cut -d' ' -f1; }
           jq -n --arg version "$VERSION" --arg channel "$CHANNEL" --argjson build "$GITHUB_RUN_NUMBER" \
@@ -199,21 +206,20 @@ jobs:
               "osx-x64":{file:"ThixShot-osx-x64.zip",sha256:$intel},
               "linux-x64":{file:"ThixShot-linux-x64.tar.gz",sha256:$linux}}}' > thixshot-update.json
 
-          if [[ "$CHANNEL" == release ]] && ! gh release view "v$VERSION" >/dev/null 2>&1; then
-            gh release create "v$VERSION" --target "$GITHUB_SHA" --title "ThixShot $VERSION" \
-              --notes "Windows x64, macOS Apple Silicon und macOS Intel." *.msi *.dmg
-            gh release upload "v$VERSION" *-linux-x64.tar.gz
+          if [[ "$CHANNEL" == release ]]; then
+            # a draft until all files are there, so that nobody sees a release half done
+            create_release "v$VERSION" --draft --target "$GITHUB_SHA" --title "ThixShot $VERSION" \
+              --notes "Windows x64, macOS Apple Silicon und macOS Intel."
+            retry 120 gh release upload "v$VERSION" *.msi *.dmg *-linux-x64.tar.gz --clobber
+            retry 60 gh release edit "v$VERSION" --draft=false
           fi
-          if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" --target "$GITHUB_SHA" --title "ThixShot $CHANNEL" \
-              --notes "Aktuelle Installationspakete und OTA-Manifest für den $CHANNEL-Kanal." --prerelease --latest=false
-          else
-            asset="$(gh release view "$tag" --json assets --jq '.assets[] | select(.name=="thixshot-update.json") | .name')"
-            if [[ -n "$asset" ]]; then
-              gh release download "$tag" --pattern "$asset" --dir "$RUNNER_TEMP/prior"
-              prior="$(jq -er '.buildNumber' "$RUNNER_TEMP/prior/$asset")"
-              if (( prior >= GITHUB_RUN_NUMBER )); then exit 0; fi
-            fi
+          create_release "$tag" --target "$GITHUB_SHA" --title "ThixShot $CHANNEL" \
+            --notes "Aktuelle Installationspakete und OTA-Manifest für den $CHANNEL-Kanal." --prerelease --latest=false
+          asset="$(retry 60 gh release view "$tag" --json assets --jq '.assets[] | select(.name=="thixshot-update.json") | .name')"
+          if [[ -n "$asset" ]]; then
+            retry 60 gh release download "$tag" --pattern "$asset" --dir "$RUNNER_TEMP/prior" --clobber
+            prior="$(jq -er '.buildNumber' "$RUNNER_TEMP/prior/$asset")"
+            if (( prior >= GITHUB_RUN_NUMBER )); then exit 0; fi
           fi
-          gh release upload "$tag" *.msi *.zip *.dmg *.tar.gz --clobber
-          gh release upload "$tag" thixshot-update.json --clobber
+          retry 120 gh release upload "$tag" *.msi *.zip *.dmg *.tar.gz --clobber
+          retry 120 gh release upload "$tag" thixshot-update.json --clobber

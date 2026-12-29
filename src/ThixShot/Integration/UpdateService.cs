@@ -32,6 +32,18 @@ public static class UpdateService
     public static bool ShouldCheckAutomatically => AutoUpdate && CanUpdate &&
         (!File.Exists(LastAttempt) || DateTime.UtcNow - File.GetLastWriteTimeUtc(LastAttempt) > TimeSpan.FromHours(6));
 
+    /// <summary>
+    /// Whether this version may be installed without asking: ThixShot can replace itself, and this version was not tried before. Its installation failed when an older ThixShot runs again: it would
+    /// else be downloaded and tried anew every six hours.
+    /// </summary>
+    internal static bool MayInstallAutomatically(string version) => PackageInstaller.CanReplaceApp && !WasAttempted(LastAttempt, version);
+
+    internal static bool WasAttempted(string file, string version)
+    {
+        try { return File.Exists(file) && File.ReadAllText(file).Trim() == version; }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { return false; }
+    }
+
     private static Uri ReleaseRoot => new($"https://github.com/Real-TTX/ThixShot/releases/download/{Channel}-channel/");
     private static string Platform => (OperatingSystem.IsMacOS() ? "osx-" : OperatingSystem.IsLinux() ? "linux-" : "win-") +
         (RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "arm64" : "x64");
@@ -46,6 +58,8 @@ public static class UpdateService
         try
         {
             var manifest = await ReadManifestAsync(ct) ?? throw new InvalidOperationException(T("ThixShot ist bereits aktuell.", "ThixShot is already up to date."));
+            if (!PackageInstaller.CanReplaceApp)
+                throw new IOException(T("ThixShot darf sich hier nicht ersetzen: die neue Version von GitHub laden und in „Programme“ ziehen.", "ThixShot can’t replace itself here: download the new version from GitHub and drag it to Applications."));
             var package = manifest.Packages[Platform];
             staging = Path.Combine(UserFiles.DirectoryPath, "Updates", Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(staging);

@@ -22,6 +22,8 @@ jobs:
       version: ${{ steps.metadata.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - id: metadata
         shell: pwsh
         run: |
@@ -58,6 +60,8 @@ jobs:
       RID: ${{ matrix.rid }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
@@ -168,6 +172,7 @@ jobs:
       # installer.json: the install options (SETUP-08) go into the manifest as "installer" (MatLauncher, ThixInstall)
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
           path: source
           sparse-checkout: src/ThixShot/installer.json
           sparse-checkout-cone-mode: false

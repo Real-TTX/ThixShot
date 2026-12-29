@@ -23,6 +23,20 @@ internal static class PackageInstaller
         ? string.Equals(WindowsApp, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase)
         : OperatingSystem.IsLinux() ? LinuxApp.Current is not null : OperatingSystem.IsMacOS() && MacBundle is not null;
 
+    /// <summary>Whether this person may replace the installed app (macOS: its folder and the bundle are writable); else nothing needs to be downloaded.</summary>
+    internal static bool CanReplaceApp => !OperatingSystem.IsMacOS() || CanReplace(MacBundle, IsWritable);
+
+    /// <summary>Not an app an administrator installed for a standard user, nor one that runs from the disk image.</summary>
+    internal static bool CanReplace(string? bundle, Func<string, bool> isWritable) =>
+        bundle is not null && Path.GetDirectoryName(bundle) is { Length: > 0 } folder && isWritable(folder) && isWritable(bundle);
+
+    /// <summary>What the system answers for this person: rights, access lists and read-only volumes. Nothing is written to find out.</summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("macos")]
+    private static bool IsWritable(string path) => Access(path, 2) == 0; // W_OK
+
+    [System.Runtime.InteropServices.DllImport("libc", EntryPoint = "access")]
+    private static extern int Access([System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPUTF8Str)] string path, int mode);
+
     internal static async Task ScheduleAsync(string package, CancellationToken ct)
     {
         if (!IsInstalled) throw new InvalidOperationException(T("Starte die installierte ThixShot-App, um das Update anzuwenden.", "Start the installed ThixShot app to apply the update."));

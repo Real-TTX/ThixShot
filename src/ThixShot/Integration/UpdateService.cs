@@ -33,7 +33,7 @@ public static class UpdateService
         (!File.Exists(LastAttempt) || DateTime.UtcNow - File.GetLastWriteTimeUtc(LastAttempt) > TimeSpan.FromHours(6));
 
     private static Uri ReleaseRoot => new($"https://github.com/Real-TTX/ThixShot/releases/download/{Channel}-channel/");
-    private static string Platform => (OperatingSystem.IsMacOS() ? "osx-" : "win-") +
+    private static string Platform => (OperatingSystem.IsMacOS() ? "osx-" : OperatingSystem.IsLinux() ? "linux-" : "win-") +
         (RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "arm64" : "x64");
 
     public static async Task<string?> CheckAsync(CancellationToken ct = default) => (await ReadManifestAsync(ct))?.Version;
@@ -93,7 +93,7 @@ public static class UpdateService
         if (manifest is null || manifest.Channel != Channel || string.IsNullOrWhiteSpace(manifest.Version) || manifest.BuildNumber <= 0)
             throw new InvalidDataException(T("Das Update-Manifest ist ungültig.", "The update manifest is invalid."));
         if (manifest.BuildNumber <= Build) return null;
-        var expectedName = "ThixShot-" + Platform + (OperatingSystem.IsMacOS() ? ".zip" : ".msi");
+        var expectedName = "ThixShot-" + Platform + (OperatingSystem.IsMacOS() ? ".zip" : OperatingSystem.IsLinux() ? ".tar.gz" : ".msi");
         if (manifest.Packages is null || !manifest.Packages.TryGetValue(Platform, out var package) || package is null ||
             package.File != expectedName || package.Sha256 is not { Length: 64 } || !package.Sha256.All(Uri.IsHexDigit))
             throw new InvalidDataException(F("Kein gültiges Update-Paket für {0} gefunden.", "No valid update package found for {0}.", Platform));

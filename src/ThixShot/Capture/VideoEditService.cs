@@ -9,6 +9,7 @@ public static class VideoEditService
     {
         path = RequireSource(path);
         return Task.Run(async () => OperatingSystem.IsWindows() ? WindowsVideoEditor.Inspect(path)
+            : OperatingSystem.IsLinux() ? await LinuxVideoEditor.InspectAsync(path, cancellationToken).ConfigureAwait(false)
             : await MacVideoEditor.InspectAsync(path, cancellationToken).ConfigureAwait(false), cancellationToken);
     }
 
@@ -17,6 +18,7 @@ public static class VideoEditService
         if (!double.IsFinite(seconds) || seconds < 0) throw new ArgumentOutOfRangeException(nameof(seconds));
         path = RequireSource(path);
         return Task.Run(async () => OperatingSystem.IsWindows() ? WindowsVideoEditor.Frame(path, seconds, cancellationToken)
+            : OperatingSystem.IsLinux() ? await LinuxVideoEditor.FrameAsync(path, seconds, cancellationToken).ConfigureAwait(false)
             : await MacVideoEditor.FrameAsync(path, seconds, cancellationToken).ConfigureAwait(false), cancellationToken);
     }
 
@@ -94,6 +96,7 @@ public static class VideoEditService
                 await Task.Run(async () =>
                 {
                     if (OperatingSystem.IsWindows()) WindowsVideoEditor.Export(sourcePath, temporary, points, rings, progress, cancellationToken);
+                    else if (OperatingSystem.IsLinux()) await LinuxVideoEditor.ExportAsync(sourcePath, temporary, points, rings, progress, cancellationToken).ConfigureAwait(false);
                     else await MacVideoEditor.ExportAsync(sourcePath, temporary, points, rings, progress, cancellationToken).ConfigureAwait(false);
                 }, cancellationToken).ConfigureAwait(false);
             }
@@ -106,7 +109,7 @@ public static class VideoEditService
 
     private static string RequireSource(string path)
     {
-        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOSVersionAtLeast(14))
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsLinux() && !OperatingSystem.IsMacOSVersionAtLeast(14))
             throw new PlatformNotSupportedException(T("Die Videobearbeitung benötigt Windows oder macOS 14 und neuer.", "Video editing requires Windows or macOS 14 or later."));
         path = Path.GetFullPath(path);
         if (!File.Exists(path)) throw new FileNotFoundException(T("Das Quellvideo wurde nicht gefunden.", "The source video was not found."), path);

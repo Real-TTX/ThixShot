@@ -20,18 +20,21 @@ public static class CaptureService
     public static Task TakeScreenshotAsync(string outputPath, CancellationToken cancellationToken = default) =>
         SaveScreenshotAsync(outputPath, ScreenshotTarget.Primary, cancellationToken);
 
-    /// <summary>Freezes all Windows monitors. The PNG's pixel (0, 0) is the returned desktop origin.</summary>
+    /// <summary>The system lets the person choose the area itself: macOS, and Linux with Wayland.</summary>
+    internal static bool HasOwnSelection => OperatingSystem.IsMacOS() || (OperatingSystem.IsLinux() && LinuxCapture.IsWayland);
+
+    /// <summary>Freezes all monitors (Windows, Linux with X11). The PNG's pixel (0, 0) is the returned desktop origin.</summary>
     internal static async Task<CaptureRegion> TakeVirtualDesktopScreenshotAsync(string outputPath, CancellationToken ct)
     {
-        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Die virtuelle Desktopaufnahme benötigt Windows.");
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsLinux()) throw new PlatformNotSupportedException("Die virtuelle Desktopaufnahme benötigt Windows oder Linux.");
         return await SaveScreenshotAsync(outputPath, ScreenshotTarget.VirtualDesktop, ct).ConfigureAwait(false)
-            ?? throw new IOException(T("Windows hat kein Bildschirmbild geliefert.", "Windows did not deliver a screen image."));
+            ?? throw new IOException(T("Das System hat kein Bildschirmbild geliefert.", "The system did not deliver a screen image."));
     }
 
     /// <summary>Lets macOS select a rectangle at native resolution. Escape leaves the destination untouched.</summary>
     internal static async Task<bool> TakeInteractiveSnipAsync(string outputPath, CancellationToken ct)
     {
-        if (!OperatingSystem.IsMacOS()) throw new PlatformNotSupportedException("Die native Ausschnittsauswahl benötigt macOS.");
+        if (!HasOwnSelection) throw new PlatformNotSupportedException("Die native Ausschnittsauswahl benötigt macOS oder Wayland.");
         return (await SaveScreenshotAsync(outputPath, ScreenshotTarget.InteractiveSelection, ct).ConfigureAwait(false)).HasValue;
     }
 
@@ -48,6 +51,12 @@ public static class CaptureService
             {
                 bounds = await Task.Run(() => WindowsDesktop.SaveScreenshot(temporaryPath, target == ScreenshotTarget.VirtualDesktop),
                     cancellationToken).ConfigureAwait(false);
+            }
+            else if (OperatingSystem.IsLinux())
+            {
+                bounds = target == ScreenshotTarget.InteractiveSelection
+                    ? await LinuxCapture.TakeInteractiveSnipAsync(temporaryPath, cancellationToken).ConfigureAwait(false)
+                    : await LinuxCapture.SaveScreenshotAsync(temporaryPath, target == ScreenshotTarget.VirtualDesktop, cancellationToken).ConfigureAwait(false);
             }
             else
             {
@@ -87,6 +96,8 @@ public static class CaptureService
             {
                 if (OperatingSystem.IsWindows())
                     session.Activity = WindowsRecording.Record(temporaryPath, options, session.StopSignal.Task, ready);
+                else if (OperatingSystem.IsLinux())
+                    session.Activity = await LinuxCapture.RecordAsync(temporaryPath, options, session.StopSignal.Task, ready).ConfigureAwait(false);
                 else
                     session.Activity = await MacCapture.RecordAsync(temporaryPath, options, session.StopSignal.Task, ready).ConfigureAwait(false);
 
@@ -121,7 +132,7 @@ public static class CaptureService
 
     private static void CheckDesktopAccess()
     {
-        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOSVersionAtLeast(14))
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsLinux() && !OperatingSystem.IsMacOSVersionAtLeast(14))
             throw new PlatformNotSupportedException(T("Die Bildschirmaufnahme benötigt Windows oder macOS 14 und neuer.", "Screen recording requires Windows or macOS 14 or later."));
         if (!Environment.UserInteractive)
             throw new UnauthorizedAccessException(T("Bildschirmaufnahmen benötigen eine interaktive Benutzersitzung.", "Screen recordings require an interactive user session."));

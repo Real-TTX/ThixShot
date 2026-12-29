@@ -114,9 +114,45 @@ jobs:
           path: artifacts/packages/
           if-no-files-found: error
 
+  linux:
+    needs: version
+    runs-on: ubuntu-latest
+    env:
+      CHANNEL: ${{ needs.version.outputs.channel }}
+      BUILD_DATE: ${{ needs.version.outputs.date }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Was die Fenster brauchen
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb dbus-x11 x11-utils imagemagick desktop-file-utils libsecret-1-0 libxtst6 libxi6 libxfixes3 libxrandr2 ffmpeg > /dev/null
+      - name: Anwendungs- und Oberflächentests
+        run: xvfb-run -a -s '-screen 0 1440x900x24' dotnet test tests/ThixShot.Tests/ThixShot.Tests.csproj -c Release
+      - name: Paket erstellen
+        if: ${{ !cancelled() }}
+        run: |
+          dotnet publish src/ThixShot/ThixShot.csproj -c Release -r linux-x64 --self-contained -o artifacts/linux-x64 -p:Channel=$CHANNEL -p:BuildNumber=${{ github.run_number }} -p:BuildDate=$BUILD_DATE
+          bash scripts/package-linux.sh artifacts/linux-x64 linux-x64 "${{ needs.version.outputs.version }}" artifacts/packages
+      - name: Installation, Start und Entfernen prüfen
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: bash scripts/smoke-linux.sh artifacts/packages/ThixShot-linux-x64.tar.gz screenshots/start
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ThixShot-${{ needs.version.outputs.version }}-linux-x64
+          path: artifacts/packages/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-linux
+          path: screenshots/
+          if-no-files-found: ignore
+
   channel:
     if: github.event_name != 'pull_request' && needs.version.outputs.channel != 'local'
-    needs: [version, package]
+    needs: [version, package, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -149,11 +185,12 @@ jobs:
           sha() { sha256sum "$1" | cut -d' ' -f1; }
           jq -n --arg version "$VERSION" --arg channel "$CHANNEL" --argjson build "$GITHUB_RUN_NUMBER" \
             --arg win "$(sha ThixShot-win-x64.msi)" --arg arm "$(sha ThixShot-osx-arm64.zip)" \
-            --arg intel "$(sha ThixShot-osx-x64.zip)" --argjson installer "$(cat ../source/src/ThixShot/installer.json)" \
+            --arg intel "$(sha ThixShot-osx-x64.zip)" --arg linux "$(sha ThixShot-linux-x64.tar.gz)" --argjson installer "$(cat ../source/src/ThixShot/installer.json)" \
             '{version:$version,channel:$channel,buildNumber:$build,installer:$installer,packages:{
               "win-x64":{file:"ThixShot-win-x64.msi",sha256:$win},
               "osx-arm64":{file:"ThixShot-osx-arm64.zip",sha256:$arm},
-              "osx-x64":{file:"ThixShot-osx-x64.zip",sha256:$intel}}}' > thixshot-update.json
+              "osx-x64":{file:"ThixShot-osx-x64.zip",sha256:$intel},
+              "linux-x64":{file:"ThixShot-linux-x64.tar.gz",sha256:$linux}}}' > thixshot-update.json
 
           if [[ "$CHANNEL" == release ]] && ! gh release view "v$VERSION" >/dev/null 2>&1; then
             gh release create "v$VERSION" --target "$GITHUB_SHA" --title "ThixShot $VERSION" \
@@ -170,5 +207,5 @@ jobs:
               if (( prior >= GITHUB_RUN_NUMBER )); then exit 0; fi
             fi
           fi
-          gh release upload "$tag" *.msi *.zip *.dmg --clobber
+          gh release upload "$tag" *.msi *.zip *.dmg *.tar.gz --clobber
           gh release upload "$tag" thixshot-update.json --clobber

@@ -117,7 +117,7 @@ internal sealed partial class StudioWindow
             await CaptureService.TakeScreenshotAsync(path, token);
             return true;
         }
-        if (OperatingSystem.IsMacOS())
+        if (CaptureService.HasOwnSelection)
             return await CaptureService.TakeInteractiveSnipAsync(path, token);
 
         string desktop = MediaLibrary.TemporaryFile(".png");

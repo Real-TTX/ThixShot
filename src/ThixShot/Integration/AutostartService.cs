@@ -22,6 +22,11 @@ public static class AutostartService
             return key?.GetValue(ValueName) is string { Length: > 0 };
         }
 
+        if (OperatingSystem.IsLinux())
+        {
+            return File.Exists(LinuxApp.AutostartFile(ValueName));
+        }
+
         return OperatingSystem.IsMacOS() && File.Exists(AgentFile);
     }
 
@@ -44,6 +49,13 @@ public static class AutostartService
             {
                 key.DeleteValue(ValueName, throwOnMissingValue: false);
             }
+            return;
+        }
+
+        if (OperatingSystem.IsLinux())
+        {
+            if (enabled) LinuxApp.WriteAutostart(ValueName, executable!, StartupArgument);
+            else LinuxApp.RemoveAutostart(ValueName);
             return;
         }
 

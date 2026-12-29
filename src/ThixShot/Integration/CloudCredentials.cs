@@ -8,6 +8,7 @@ namespace ThixShot.Integration;
 internal static class CloudCredentials
 {
     private const string Framework = "/System/Library/Frameworks/Security.framework/Security";
+    private const string LinuxService = "de.thixapps.thixshot.cloud";
     private static readonly byte[] Service = "de.thixapps.thixshot.cloud"u8.ToArray();
 
     public static string Store(string server, string token)
@@ -19,6 +20,11 @@ internal static class CloudCredentials
             if (OperatingSystem.IsWindows())
             {
                 return Convert.ToBase64String(ProtectedData.Protect(bytes, account, DataProtectionScope.CurrentUser));
+            }
+            if (OperatingSystem.IsLinux())
+            {
+                LinuxApp.SaveSecret(LinuxService, server, token);
+                return "";
             }
             if (!OperatingSystem.IsMacOS()) throw new PlatformNotSupportedException();
 
@@ -47,6 +53,7 @@ internal static class CloudCredentials
             try { return Encoding.UTF8.GetString(bytes); }
             finally { CryptographicOperations.ZeroMemory(bytes); }
         }
+        if (OperatingSystem.IsLinux()) return LinuxApp.ReadSecret(LinuxService, server) ?? throw new InvalidOperationException(T("Die Anmeldung wurde nicht gefunden. Melde dich noch einmal an.", "The sign-in was not found. Sign in again."));
         if (!OperatingSystem.IsMacOS()) throw new PlatformNotSupportedException();
         Check(FindPasswordData(0, Service.Length, Service, account.Length, account, out var length, out var data, 0));
         try { return Marshal.PtrToStringUTF8(data, length)!; }
@@ -55,6 +62,11 @@ internal static class CloudCredentials
 
     public static void Delete(string server)
     {
+        if (OperatingSystem.IsLinux())
+        {
+            LinuxApp.DeleteSecret(LinuxService, server);
+            return;
+        }
         if (!OperatingSystem.IsMacOS()) return;
         var account = Encoding.UTF8.GetBytes(server);
         var status = SecKeychainFindGenericPassword(0, Service.Length, Service, account.Length, account, 0, 0, out var item);

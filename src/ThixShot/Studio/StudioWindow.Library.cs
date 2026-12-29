@@ -411,7 +411,7 @@ internal sealed partial class StudioWindow
             var path = MediaLibrary.RequireItem(item.Path);
             if (OperatingSystem.IsWindows()) Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = false });
             else if (OperatingSystem.IsMacOS()) Process.Start(new ProcessStartInfo("open", ["-R", path]));
-            else Process.Start(new ProcessStartInfo(MediaLibrary.Folder) { UseShellExecute = true });
+            else Process.Start(new ProcessStartInfo("xdg-open", [MediaLibrary.Folder]))?.Dispose();
         }
         catch (Exception error) { ShowMessage(error.Message); }
     }

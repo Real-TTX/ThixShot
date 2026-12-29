@@ -21,7 +21,7 @@ internal static class PackageInstaller
 
     internal static bool IsInstalled => OperatingSystem.IsWindows()
         ? string.Equals(WindowsApp, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase)
-        : OperatingSystem.IsMacOS() && MacBundle is not null;
+        : OperatingSystem.IsLinux() ? LinuxApp.Current is not null : OperatingSystem.IsMacOS() && MacBundle is not null;
 
     internal static async Task ScheduleAsync(string package, CancellationToken ct)
     {
@@ -38,6 +38,14 @@ internal static class PackageInstaller
             start.Environment["THIXSHOT_APP"] = WindowsApp;
             start.Environment["THIXSHOT_MSIEXEC"] = Path.Combine(windows, "msiexec.exe");
             Launch(start).Dispose();
+            return;
+        }
+
+        if (OperatingSystem.IsLinux())
+        {
+            var folder = Path.GetDirectoryName(package)!;
+            await Task.Yield();
+            LinuxApp.StartReplacement(package, folder, Path.Combine(UserFiles.DirectoryPath, "update.log"), "");
             return;
         }
 

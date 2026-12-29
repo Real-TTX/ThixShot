@@ -126,7 +126,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Was die Fenster brauchen
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb dbus-x11 x11-utils imagemagick desktop-file-utils libsecret-1-0 libxtst6 libxi6 libxfixes3 libxrandr2 ffmpeg > /dev/null
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb openbox dbus-x11 x11-utils imagemagick desktop-file-utils libsecret-1-0 libxtst6 libxi6 libxfixes3 libxrandr2 ffmpeg > /dev/null
       - name: Anwendungs- und Oberflächentests
         run: xvfb-run -a -s '-screen 0 1440x900x24' dotnet test tests/ThixShot.Tests/ThixShot.Tests.csproj -c Release
       - name: Paket erstellen

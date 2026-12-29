@@ -119,7 +119,7 @@ internal static class ImageEditor
                 }
                 break;
             case MarkTool.Text when !string.IsNullOrWhiteSpace(mark.Text):
-                using (var font = new SKFont(SKTypeface.Default, Math.Max(6, mark.Width)))
+                using (var font = new SKFont(TextFont, Math.Max(6, mark.Width)))
                 {
                     paint.Style = SKPaintStyle.Fill;
                     var y = mark.Start.Y - font.Metrics.Ascent;
@@ -132,6 +132,9 @@ internal static class ImageEditor
                 break;
         }
     }
+
+    /// <summary>The font of a text mark: the system's. On Linux SkiaSharp may know none (its default then has no letter).</summary>
+    private static SKTypeface TextFont { get; } = OperatingSystem.IsLinux() ? SKTypeface.FromFamilyName(MatDesktop.MatFonts.Sans) ?? SKTypeface.Default : SKTypeface.Default;
 
     private static void DrawArrow(SKCanvas canvas, ImageMark mark, SKPaint paint)
     {

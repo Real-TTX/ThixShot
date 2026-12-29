@@ -158,7 +158,7 @@ internal static class LinuxCapture
     public static async Task<IReadOnlyList<InputEvent>> RecordAsync(string path, RecordingOptions options, Task stop, TaskCompletionSource ready)
     {
         if (IsWayland)
-            throw new PlatformNotSupportedException(T("Videos nimmt ThixShot unter Linux nur in einer X11-Sitzung auf. Melde dich mit „Xorg“ an.", "On Linux ThixShot records videos in an X11 session only. Sign in with “Xorg”."));
+            throw new PlatformNotSupportedException(T("Videos nimmt ThixShot unter Linux nur in einer X11-Sitzung auf, zum Beispiel Xfce, Cinnamon oder „Plasma (X11)“.", "On Linux ThixShot records videos in an X11 session only, for example Xfce, Cinnamon or “Plasma (X11)”."));
         var display = Open();
         try
         {

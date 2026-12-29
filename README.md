@@ -1,6 +1,6 @@
 # ThixShot
 
-ThixShot ist das Screenshot- und Aufnahmestudio für Windows und macOS von ThixApps.de. Screenshots lassen sich direkt zuschneiden und markieren. Bei Bildschirmvideos zoomt das Bild automatisch dorthin, wo gerade gearbeitet wird – zu Klicks und beim Tippen –, und ein Ring zeigt jeden Klick. Beides lässt sich nachträglich ändern.
+ThixShot ist das Screenshot- und Aufnahmestudio für Windows, macOS und Linux von ThixApps.de. Screenshots lassen sich direkt zuschneiden und markieren. Bei Bildschirmvideos zoomt das Bild automatisch dorthin, wo gerade gearbeitet wird – zu Klicks und beim Tippen –, und ein Ring zeigt jeden Klick. Beides lässt sich nachträglich ändern.
 
 ![ThixShot Aufnahmestudio](docs/aufnahmestudio.png)
 
@@ -21,6 +21,8 @@ ThixShot.exe --configure --autostart=yes --automatic-updates=no --minimize-to-tr
 Ein falscher Wert bricht mit Exit-Code 2 und dem Grund ab. Installiert, aktualisiert und entfernt wird ThixShot unter Windows mit dem MSI (`msiexec`), auf dem Mac durch das Bundle: `--quiet`, `--update` und `--uninstall` lehnt das Programm deshalb ebenfalls mit Exit-Code 2 ab.
 
 Die Bildschirmaufnahme nutzt unter Windows 10/11 Media Foundation. Windows-N-Editionen benötigen das Media Feature Pack. Auf macOS 14 oder neuer benötigt ThixShot die Freigabe für Bildschirm- und Systemaudioaufnahme. Die Mac-Pakete tragen eine Ad-hoc-Signatur. Apple-Notarisierung und Windows-Publishersignatur stehen aus.
+
+- **Linux** (x64): `ThixShot-linux-x64.tar.gz` entpacken und `./install.sh` starten – ohne Root-Rechte; `./install.sh --remove` entfernt es wieder. Volle Funktion in einer X11-Sitzung, unter Wayland eingeschränkt.
 
 ## Aufnahme und Mediathek
 

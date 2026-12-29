@@ -200,6 +200,7 @@ jobs:
           if [[ "$CHANNEL" == release ]] && ! gh release view "v$VERSION" >/dev/null 2>&1; then
             gh release create "v$VERSION" --target "$GITHUB_SHA" --title "ThixShot $VERSION" \
               --notes "Windows x64, macOS Apple Silicon und macOS Intel." *.msi *.dmg
+            gh release upload "v$VERSION" *-linux-x64.tar.gz
           fi
           if ! gh release view "$tag" >/dev/null 2>&1; then
             gh release create "$tag" --target "$GITHUB_SHA" --title "ThixShot $CHANNEL" \

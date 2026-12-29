@@ -197,7 +197,7 @@ internal sealed partial class StudioWindow
         suffix[!Avalonia.Controls.Documents.Run.ForegroundProperty] = name.GetResourceObservable("Mat.AccentText").ToBinding();
         name.Inlines.Add(suffix);
         var brand = Ui.Row(18, mark, Ui.Stack(4, name,
-            Copy(T("Screenshot- und Aufnahmestudio für Windows und macOS.", "Screenshot and capture studio for Windows and macOS.")),
+            Copy(T("Screenshot- und Aufnahmestudio für Windows, macOS und Linux.", "Screenshot and capture studio for Windows, macOS and Linux.")),
             new SelectableTextBlock { Text = MatVersion.Format(UpdateService.DisplayVersion, UpdateService.Channel) }));
         var updates = Ui.Button("Updates", "download", () => { settingsTab = 1; Navigate("Einstellungen"); });
         var updateStatus = new Border { Padding = new Thickness(14,12), Child = Ui.Columns("*,Auto",

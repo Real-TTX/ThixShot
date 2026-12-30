@@ -53,7 +53,12 @@ internal static class CloudCredentials
             try { return Encoding.UTF8.GetString(bytes); }
             finally { CryptographicOperations.ZeroMemory(bytes); }
         }
-        if (OperatingSystem.IsLinux()) return LinuxApp.ReadSecret(LinuxService, server) ?? throw new InvalidOperationException(T("Die Anmeldung wurde nicht gefunden. Melde dich noch einmal an.", "The sign-in was not found. Sign in again."));
+        if (OperatingSystem.IsLinux())
+        {
+            return LinuxApp.ReadSecret(LinuxService, server) ?? throw new InvalidOperationException(LinuxApp.IsSecretLocked(LinuxService, server)
+                ? T("Der Schlüsselbund ist gesperrt. Starte ThixShot neu und gib sein Kennwort ein.", "The keyring is locked. Restart ThixShot and enter its password.")
+                : T("Die Anmeldung wurde nicht gefunden. Melde dich noch einmal an.", "The sign-in was not found. Sign in again."));
+        }
         if (!OperatingSystem.IsMacOS()) throw new PlatformNotSupportedException();
         Check(FindPasswordData(0, Service.Length, Service, account.Length, account, out var length, out var data, 0));
         try { return Marshal.PtrToStringUTF8(data, length)!; }

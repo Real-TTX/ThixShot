@@ -74,7 +74,7 @@ public static class CloudService
             if (connection is null) return;
             try
             {
-                using var client = AuthorizedClient(connection);
+                using var client = await AuthorizedClientAsync(connection);
                 await client.LogoutAsync(CancellationToken.None);
             }
             catch (CloudException ex) when (ex.IsUnauthorized) { }
@@ -95,7 +95,7 @@ public static class CloudService
         try
         {
             var connection = Load() ?? throw new UnauthorizedAccessException(T("Verbinde zuerst dein MatCloud-Konto.", "Connect your MatCloud account first."));
-            using var client = AuthorizedClient(connection);
+            using var client = await AuthorizedClientAsync(connection).WaitAsync(ct);
             try
             {
                 var quota = await client.GetDriveQuotaAsync(ct);
@@ -144,11 +144,12 @@ public static class CloudService
             ?? throw new InvalidDataException(T("Die gespeicherte Cloud-Verbindung ist unvollständig.", "The saved cloud connection is incomplete."));
     }
 
-    private static MatCloudClient AuthorizedClient(Connection connection)
+    /// <summary>Beside the thread of the window: on Linux the desktop may ask for the password of its keyring.</summary>
+    private static Task<MatCloudClient> AuthorizedClientAsync(Connection connection) => Task.Run(() =>
     {
         var server = Normalize(connection.Server);
         return Client(server, CloudCredentials.Read(server, connection.EncryptedToken));
-    }
+    });
 
     private static MatCloudClient Client(string server, string? token) =>
         new(server, token, $"ThixShot/{UpdateService.DisplayVersion}", Transport);

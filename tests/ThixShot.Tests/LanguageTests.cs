@@ -2,11 +2,9 @@ using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
 using Avalonia.Platform;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
 using MatDesktop;
 using ThixShot.Capture;
@@ -14,6 +12,7 @@ using ThixShot.Editor;
 using ThixShot.Library;
 using ThixShot.Studio;
 using ThixShot.Video;
+using static ThixShot.Tests.UiLoop;
 
 namespace ThixShot.Tests;
 
@@ -215,19 +214,6 @@ public sealed partial class LanguageTests : IDisposable
         Settle(window);
         return window.GetVisualDescendants().OfType<ListBox>().SelectMany(list => list.GetVisualDescendants().OfType<ListBoxItem>())
             .First(row => row.Tag is MediaItem item && item.Path == path);
-    }
-
-    private static void Settle(Window window)
-    {
-        for (var round = 0; round < 8; round++)
-        {
-            Dispatcher.UIThread.RunJobs();
-            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-            Thread.Sleep(15);
-        }
-
-        Dispatcher.UIThread.RunJobs();
-        window.UpdateLayout();
     }
 
     /// <summary>What a person reads or hears in a window, as it is drawn now.</summary>

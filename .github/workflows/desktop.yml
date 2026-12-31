@@ -66,7 +66,8 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Anwendungs- und Oberflächentests
-        run: dotnet test tests/ThixShot.Tests/ThixShot.Tests.csproj -c Release
+        timeout-minutes: 25
+        run: dotnet test tests/ThixShot.Tests/ThixShot.Tests.csproj -c Release --blame-hang-timeout 8m
       - name: Windows-Medienexport prüfen
         if: runner.os == 'Windows'
         shell: pwsh
@@ -137,7 +138,8 @@ jobs:
           . scripts/ci-retry.sh   # install_packages
           install_packages xvfb openbox dbus-x11 x11-utils imagemagick desktop-file-utils libsecret-1-0 libxtst6 libxi6 libxfixes3 libxrandr2 ffmpeg
       - name: Anwendungs- und Oberflächentests
-        run: xvfb-run -a -s '-screen 0 1440x900x24' dotnet test tests/ThixShot.Tests/ThixShot.Tests.csproj -c Release
+        timeout-minutes: 25
+        run: xvfb-run -a -s '-screen 0 1440x900x24' dotnet test tests/ThixShot.Tests/ThixShot.Tests.csproj -c Release --blame-hang-timeout 8m
       - name: Paket erstellen
         if: ${{ !cancelled() }}
         run: |
